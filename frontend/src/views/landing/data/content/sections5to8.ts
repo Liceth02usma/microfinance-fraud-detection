@@ -34,6 +34,15 @@ const lrRows: string[][] = [
       lrEffect(r.lr_rural),
     ]),
   ...metrics.bayes.likelihood_ratios
+    .filter((r) => r.kind === "financiera")
+    .map((r) => [
+      r.label,
+      "Inconsistencia financiera",
+      num(r.lr_rural, 1),
+      num(r.lr_urbana, 1),
+      lrEffect(r.lr_rural),
+    ]),
+  ...metrics.bayes.likelihood_ratios
     .filter((r) => WEAK_SHOWN.includes(r.signal))
     .map((r) => [
       r.label,
@@ -75,7 +84,7 @@ export const sectionsFiveToEight: ArticleSection[] = [
           {
             index: "1",
             title: "1. Representación & Ontología",
-            body: "Estructurar el conocimiento experto en una matriz de adquisición, una ontología del dominio y 24 reglas con topes y salvaguardas para las señales débiles rurales.",
+            body: `Estructurar el conocimiento experto en una matriz de adquisición, una ontología del dominio y ${metrics.rules.total} reglas con topes y salvaguardas para las señales débiles rurales, más reglas de inconsistencia financiera calculadas de los datos.`,
           },
           {
             index: "2",
@@ -204,7 +213,7 @@ export const sectionsFiveToEight: ArticleSection[] = [
           {
             index: "2",
             title: "Representación del conocimiento:",
-            body: "Ontología del dominio en JSON (Solicitante, Negocio, Señal, Regla, Decisión…) y 24 reglas en YAML validadas contra un esquema.",
+            body: `Ontología del dominio en JSON (Solicitante, Negocio, Señal, Regla, Decisión…) y ${metrics.rules.total} reglas en YAML validadas contra un esquema.`,
           },
           {
             index: "3",

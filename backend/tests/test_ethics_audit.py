@@ -65,7 +65,7 @@ def test_audit_endpoint_returns_report(client: TestClient) -> None:
 
     # Sugerencia de umbral: solo sugiere, no aplica (HU-19)
     ts = parsed.threshold_suggestion
-    assert ts.current_threshold == 65
+    assert ts.current_threshold == 40
     assert 30 <= ts.suggested_threshold <= 90
     assert "bitácora" in ts.rationale
 

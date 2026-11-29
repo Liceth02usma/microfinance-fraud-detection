@@ -24,7 +24,7 @@ function navLinkClasses(isActive: boolean): string {
 
 /**
  * Encabezado fijo de la página: marca, navegación principal, desplegable del
- * artículo científico (`/articulo` y sus 12 secciones) y acceso al simulador.
+ * artículo científico (`/articulo` y sus 12 secciones) y acceso al analizador de fraude.
  *
  * Los enlaces a secciones son rutas `/articulo#ancla`, así funcionan desde
  * cualquier vista; `AppLayout` desplaza la página hasta el ancla.
@@ -132,10 +132,10 @@ export function SiteHeader(): JSX.Element {
 
           <div className="flex shrink-0 items-center gap-2">
             <Link
-              to="/simulador"
+              to="/analizador"
               className="hidden min-h-[44px] items-center justify-center rounded bg-primary-container px-5 font-label-lg text-label-lg text-on-primary shadow-elevation-sm transition-colors duration-150 hover:bg-brand-light sm:inline-flex"
             >
-              Probar Simulador
+              Abrir analizador
             </Link>
             <button
               type="button"
@@ -178,11 +178,11 @@ export function SiteHeader(): JSX.Element {
                 );
               })}
               <Link
-                to="/simulador"
+                to="/analizador"
                 onClick={mobileMenu.close}
                 className="mt-1 inline-flex min-h-[44px] items-center justify-center rounded bg-primary-container px-5 font-label-lg text-label-lg text-on-primary hover:bg-brand-light"
               >
-                Probar Simulador
+                Abrir analizador
               </Link>
 
               <span className="mt-3 border-t border-outline-variant/30 pt-3 font-label-md font-medium text-slate-500">

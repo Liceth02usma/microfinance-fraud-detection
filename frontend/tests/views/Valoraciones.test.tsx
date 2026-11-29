@@ -27,7 +27,7 @@ async function evaluateAndFill(decision?: string) {
 describe("Guardar valoración desde el simulador", () => {
   it("propone la decisión del semáforo y exige motivo", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const f = await evaluateAndFill();
 
     expect(f.getByLabelText(/^Decisión/i)).toHaveValue("aprobar");
@@ -38,7 +38,7 @@ describe("Guardar valoración desde el simulador", () => {
 
   it("guarda, ofrece el PDF y aparece en el historial", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const f = await evaluateAndFill("rechazar");
 
     expect(f.getByText(/distinta a la sugerida/i)).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("Guardar valoración desde el simulador", () => {
         HttpResponse.json({ detail: "Base de datos no disponible" }, { status: 503 }),
       ),
     );
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const f = await evaluateAndFill();
     fireEvent.change(f.getByLabelText(/Motivo de la decisión/i), {
       target: { value: "Arraigo verificado por la junta comunal." },

@@ -66,3 +66,11 @@ export function signalLabel(name: string): string {
     name.charAt(0).toUpperCase() + name.slice(1).replace(/_/g, " ")
   );
 }
+
+/** Nombre legible de cada inconsistencia financiera calculada por el backend. */
+export const INCONSISTENCIA_LABELS: Record<string, string> = {
+  ingreso_atipico: "Ingreso atípico para la actividad",
+  negocio_nuevo: "Negocio con menos de 6 meses",
+  monto_alto_relativo: "Monto mayor a 18 meses de ingreso",
+  monto_fuera_rango: "Monto fuera del rango del producto",
+};

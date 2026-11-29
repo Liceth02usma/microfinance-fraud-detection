@@ -306,7 +306,7 @@ def run_audit(sample_size: int | None = None) -> EthicsAuditResponse:
     for i, row in df.iterrows():
         result = engine.evaluate(_row_to_request(row), explain=False)
         scores[i] = result.risk_score
-        preds[i] = 1 if result.semaforo.value == "rojo" else 0
+        preds[i] = 1 if (result.semaforo_fraude or result.semaforo).value == "rojo" else 0
 
     y_true = df["es_fraude_real"].to_numpy(dtype=int)
     precision, recall, f1 = _safe_prf(y_true, preds)

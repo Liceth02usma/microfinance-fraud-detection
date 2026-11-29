@@ -22,6 +22,13 @@ import pandas as pd
 import yaml
 
 from app.engines.bayesian import get_bayesian_engine, predict_bayesian_probability
+from app.engines.financial import (
+    CAPACIDAD_INSUFICIENTE,
+    CapacityAssessment,
+    FinancialProfile,
+    capacity_from_request,
+    profile_from_request,
+)
 from app.engines.rules import RulesResult, evaluate_rules
 from app.schemas.evaluation import EvaluationRequest, Semaforo
 
@@ -53,6 +60,7 @@ class HybridResult:
     """Salida cruda de la fusión antes de convertirse en EvaluationResponse."""
 
     risk_score: float
+    # Recomendación final: fraude + capacidad de pago.
     semaforo: Semaforo
     rules: RulesResult
     bayesian_probability: float | None
@@ -70,6 +78,26 @@ class HybridResult:
     missing_engines: list[str] = field(default_factory=list)
     fusion_version: str = "0.0.0"
     notes: list[str] = field(default_factory=list)
+    # Clasificación solo por riesgo de fraude (antes de considerar la capacidad)
+    semaforo_fraude: Semaforo | None = None
+    capacity: CapacityAssessment | None = None
+    profile: FinancialProfile | None = None
+
+
+_ORDER = [Semaforo.VERDE, Semaforo.AMARILLO, Semaforo.ROJO]
+
+
+def combine_with_capacity(semaforo_fraude: Semaforo, capacity: CapacityAssessment) -> Semaforo:
+    """Recomendación final: sin capacidad de pago nunca queda en verde.
+
+    La capacidad solo eleva a amarillo (revisar monto o plazo); el rojo queda
+    reservado para el riesgo alto de fraude.
+    """
+    if (
+        capacity.nivel == CAPACIDAD_INSUFICIENTE or capacity.edad_excede
+    ) and semaforo_fraude == Semaforo.VERDE:
+        return Semaforo.AMARILLO
+    return semaforo_fraude
 
 
 def load_fusion_config(path: Path | None = None) -> FusionConfig:
@@ -289,8 +317,13 @@ class HybridEngine:
             )
             if getattr(request, f)
         )
-        semaforo = classify(risk_score, self.config, strong_count=strong_count)
+        semaforo_fraude = classify(risk_score, self.config, strong_count=strong_count)
         semaforo_by_score = classify(risk_score, self.config, strong_count=0)
+
+        # 5) Capacidad de pago (dimensión aparte) y recomendación final
+        capacity = capacity_from_request(request)
+        profile = profile_from_request(request)
+        semaforo = combine_with_capacity(semaforo_fraude, capacity)
 
         missing = [name for name, ok in engines_ok.items() if not ok]
         if missing and self.config.renormalize_weights:
@@ -312,6 +345,9 @@ class HybridEngine:
             missing_engines=missing,
             fusion_version=self.config.version,
             notes=notes,
+            semaforo_fraude=semaforo_fraude,
+            capacity=capacity,
+            profile=profile,
         )
 
 
@@ -396,6 +432,13 @@ def build_explanatory_factors(
                 "financiero formal y no determinan fraude por sí solas.",
             )
         )
+
+    # Capacidad de pago: siempre visible si no es adecuada (dimensión aparte)
+    if result.capacity is not None and result.capacity.nivel != "adecuada":
+        weight = 0.9 if result.capacity.nivel == CAPACIDAD_INSUFICIENTE else 0.05
+        scored.append((weight, f"<strong>Capacidad de pago</strong>: {result.capacity.mensaje}"))
+    elif result.capacity is not None and result.capacity.edad_excede:
+        scored.append((0.9, f"<strong>Capacidad de pago</strong>: {result.capacity.mensaje}"))
 
     # Decisión humana (HU-09) — garantizada siempre en la respuesta
     human_oversight = (

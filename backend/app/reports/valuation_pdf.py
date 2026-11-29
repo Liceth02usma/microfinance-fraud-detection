@@ -52,6 +52,11 @@ BUSINESS_LABELS = {
     "local_fijo": "Local fijo",
     "servicios_domicilio": "Servicios a domicilio",
 }
+CAPACITY_LABELS = {
+    "adecuada": "Adecuada",
+    "ajustada": "Ajustada",
+    "insuficiente": "Insuficiente",
+}
 DECISION_LABELS = {
     AnalystDecision.APROBAR: "Aprobar",
     AnalystDecision.REVISION_COMITE: "Enviar a comité",
@@ -203,7 +208,10 @@ def render_valuation_pdf(record: ValuationRecord) -> bytes:
                 Paragraph(
                     f"<font size=8 color='#5F6B66'>RECOMENDACIÓN DEL SISTEMA</font><br/>"
                     f"<font size=15 color='#{sem_color}'><b>{SEMAFORO_LABELS[sem]}</b></font>"
-                    f"<br/>Puntaje de riesgo: <b>{res.risk_score:.1f}</b> / 100",
+                    f"<br/>Riesgo de fraude: <b>{res.risk_score:.1f}</b> / 100 "
+                    f"({SEMAFORO_LABELS[res.semaforo_fraude.value].lower()})"
+                    f"<br/>Capacidad de pago: "
+                    f"<b>{CAPACITY_LABELS[res.capacidad_pago.nivel.value].lower()}</b>",
                     styles["body"],
                 ),
                 Paragraph(
@@ -247,6 +255,22 @@ def render_valuation_pdf(record: ValuationRecord) -> bytes:
             styles,
         )
     )
+
+    cap = res.capacidad_pago
+    cap_rows = [
+        ("Nivel", CAPACITY_LABELS[cap.nivel.value]),
+        ("Cuota mensual estimada", _money(cap.cuota_estimada)),
+        ("Carga financiera", f"{cap.carga_financiera * 100:.0f} % del ingreso"),
+        ("Tasa mensual supuesta", f"{cap.tasa_mensual * 100:.2f} %"),
+    ]
+    if cap.monto_maximo_sugerido:
+        cap_rows.append(("Monto viable con este plazo", _money(cap.monto_maximo_sugerido)))
+    if cap.plazo_sugerido:
+        cap_rows.append(("Plazo sugerido", f"{cap.plazo_sugerido} meses"))
+    story.append(Paragraph("Capacidad de pago", styles["h2"]))
+    story.append(_kv_table(cap_rows, styles))
+    story.append(Spacer(1, 3))
+    story.append(Paragraph(escape(cap.mensaje), styles["small"]))
 
     story.append(Paragraph("Motivo de la decisión", styles["h2"]))
     story.append(Paragraph(escape(record.motivo), styles["body"]))

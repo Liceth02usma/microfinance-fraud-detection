@@ -21,7 +21,8 @@ def test_bayesian_decomposition_matches_inference(overrides: dict[str, bool]) ->
     for item in exp["evidence"]:
         odds *= item["likelihood_ratio"]
     assert odds / (1 + odds) == pytest.approx(exp["posterior"], abs=1e-6)
-    assert len(exp["evidence"]) == 19
+    # 13 señales débiles + 6 indicios fuertes + 3 inconsistencias financieras
+    assert len(exp["evidence"]) == 22
 
 
 def test_evaluate_exposes_reasoning_per_engine() -> None:

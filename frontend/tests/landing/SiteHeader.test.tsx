@@ -66,9 +66,9 @@ describe("SiteHeader", () => {
     fireEvent.click(burger);
 
     const mobileNav = screen.getByRole("navigation", { name: /Navegación principal \(móvil\)/i });
-    expect(within(mobileNav).getByRole("link", { name: "Simulador" })).toHaveAttribute(
+    expect(within(mobileNav).getByRole("link", { name: "Analizador de fraude" })).toHaveAttribute(
       "href",
-      "/simulador",
+      "/analizador",
     );
     expect(within(mobileNav).getAllByRole("link", { name: /^\d{2}\./ })).toHaveLength(
       articleSections.length,
@@ -87,7 +87,7 @@ describe("SiteHeader", () => {
       expect(hrefs).toContain(navLink.href);
     }
     expect(primaryNavLinks.map((link) => link.href)).toEqual([
-      "/simulador",
+      "/analizador",
       "/valoraciones",
       "/arquitectura",
       "/roles",

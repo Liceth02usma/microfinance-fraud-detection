@@ -37,17 +37,17 @@
       "properties": {
         "id": {
           "type": "string",
-          "pattern": "^R-(WEAK|STRONG|SAFE|BIAS)-[0-9]{2}$",
+          "pattern": "^R-(WEAK|STRONG|FIN|SAFE|BIAS)-[0-9]{2}$",
           "description": "Identificador único de la regla"
         },
         "categoria": {
           "type": "string",
-          "enum": ["debil", "fuerte", "salvaguarda", "bias"],
-          "description": "Categoría: señal débil, indicio fuerte, salvaguarda de equidad o regla de auditoría"
+          "enum": ["debil", "fuerte", "financiera", "salvaguarda", "bias"],
+          "description": "Categoría: señal débil, indicio fuerte, inconsistencia financiera calculada, salvaguarda de equidad o regla de auditoría"
         },
         "senal": {
           "type": "string",
-          "description": "Nombre de la señal del dataset a la que se asocia (WEAK_SIGNALS o STRONG_INDICATORS)"
+          "description": "Señal asociada: WEAK_SIGNALS, STRONG_INDICATORS o, en reglas financieras, la variable derivada de app/engines/financial.py"
         },
         "condicion": {
           "type": "string",
@@ -91,6 +91,10 @@
         },
         {
           "if": { "properties": { "categoria": { "const": "fuerte" } } },
+          "then": { "required": ["senal"] }
+        },
+        {
+          "if": { "properties": { "categoria": { "const": "financiera" } } },
           "then": { "required": ["senal"] }
         }
       ]

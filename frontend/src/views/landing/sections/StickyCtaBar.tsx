@@ -3,7 +3,7 @@ import { stickyBar } from "../data/site";
 import { useScrollThreshold } from "../hooks/useScrollThreshold";
 
 /**
- * Barra flotante inferior con el resumen del sistema y el acceso al simulador.
+ * Barra flotante inferior con el resumen del sistema y el acceso al analizador de fraude.
  *
  * Se oculta tras `translate-y-full` (como en el diseño original) y se marca
  * `aria-hidden` mientras no sea visible para que no anuncie contenido inútil.

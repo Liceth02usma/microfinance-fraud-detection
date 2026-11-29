@@ -8,7 +8,7 @@ import { renderRoute } from "../helpers/renderRoute";
 
 describe("Reglas y fusión leídas del backend (GET /knowledge)", () => {
   it("lista las reglas del backend con las activas primero", async () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const total = knowledge.rules.length;
     expect(await screen.findByText(new RegExp(`de ${total}$`))).toBeInTheDocument();
     expect(screen.getByText(/Vista previa según las señales/i)).toBeInTheDocument();
@@ -21,7 +21,7 @@ describe("Reglas y fusión leídas del backend (GET /knowledge)", () => {
 
   it("usa los pesos reales en la fórmula tras evaluar", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     fireEvent.click(screen.getByRole("button", { name: /Evaluar solicitud/i }));
     const w = knowledge.fusion.weights;
     const formula = `S = ${w.rules.toFixed(2)}·S_reglas + ${w.bayesian.toFixed(2)}·P_bayes + ${w.ml.toFixed(2)}·P_ml`;
@@ -36,7 +36,7 @@ describe("Reglas y fusión leídas del backend (GET /knowledge)", () => {
     server.use(
       http.get("*/api/v1/knowledge", () => HttpResponse.json({ detail: "x" }, { status: 503 })),
     );
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     expect(await screen.findByText(/No se pudieron cargar las reglas/i)).toBeInTheDocument();
   });
 });

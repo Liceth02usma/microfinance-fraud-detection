@@ -6,7 +6,7 @@ import { ArchitectureMapView } from "./views/architecture/ArchitectureMapView";
 import { ComponentsRolesView } from "./views/components-roles/ComponentsRolesView";
 import { ArticlePage } from "./views/landing/ArticlePage";
 import { LandingPage } from "./views/landing/LandingPage";
-import SimuladorPage from "./views/simulador/SimuladorPage";
+import AnalizadorPage from "./views/analizador/AnalizadorPage";
 import ValoracionesPage from "./views/valoraciones/ValoracionesPage";
 
 export interface AppRoutesProps {
@@ -26,7 +26,9 @@ export function AppRoutes({ backendStatus }: AppRoutesProps): JSX.Element {
         <Route path="/articulo" element={<ArticlePage />} />
         <Route path="/arquitectura" element={<ArchitectureMapView />} />
         <Route path="/roles" element={<ComponentsRolesView />} />
-        <Route path="/simulador" element={<SimuladorPage />} />
+        <Route path="/analizador" element={<AnalizadorPage />} />
+        {/* Ruta anterior del simulador: los enlaces viejos siguen funcionando. */}
+        <Route path="/simulador" element={<Navigate to="/analizador" replace />} />
         <Route path="/valoraciones" element={<ValoracionesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -17,6 +17,8 @@ export interface FormState {
   ingresos: number;
   plazo: number;
   edad: number;
+  /** Meses de operación del negocio (antigüedad). */
+  antiguedad: number;
   weak: boolean[]; // length 13, índice = señal débil 1-13
   strong: boolean[]; // length 6, índice = indicador fuerte 1-6
 }

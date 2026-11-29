@@ -6,6 +6,8 @@ import type {
 } from "../../api/types/evaluation.types";
 import { MaterialIcon } from "../../components/MaterialIcon";
 import { useKnowledge } from "../../hooks/useKnowledge";
+import { INCONSISTENCIA_LABELS } from "../../data/signals";
+import CapacityCard from "./CapacityCard";
 import Col2Reglas from "./Col2Reglas";
 import DecisionTreePanel from "./DecisionTreePanel";
 import ModelReasoningPanel from "./ModelReasoningPanel";
@@ -43,10 +45,34 @@ function buildLog(result: EvaluationResponse, fusion?: Fusion, totalRules?: numb
       `[FUSION] S = ${w.rules.toFixed(2)}×${result.rules_subscore.toFixed(2)} + ${w.bayesian.toFixed(2)}×${result.bayesian_probability.toFixed(4)} + ${w.ml.toFixed(2)}×${result.ml_probability.toFixed(4)} → ${result.risk_score}/100`,
     );
   }
+  lines.push(`[FRAUDE] ${result.semaforo_fraude.toUpperCase()} · Puntaje ${result.risk_score}/100`);
+  if ((result.inconsistencias_financieras ?? []).length > 0) {
+    lines.push(
+      `[FINANZAS] Inconsistencias: ${(result.inconsistencias_financieras ?? []).join(", ")}`,
+    );
+  }
+  const cap = result.capacidad_pago;
+  lines.push(
+    `[CAPACIDAD] ${cap.nivel.toUpperCase()} · cuota ${Math.round(cap.cuota_estimada)} · ${(cap.carga_financiera * 100).toFixed(0)}% del ingreso`,
+  );
   lines.push(`[VERSION] Modelo ${result.model_version}`);
-  lines.push(`[VEREDICTO] ${result.semaforo.toUpperCase()} · Puntaje ${result.risk_score}/100`);
+  lines.push(`[RECOMENDACIÓN] ${result.semaforo.toUpperCase()}`);
   return lines;
 }
+
+/** Amarillo causado solo por la capacidad de pago (el fraude está en verde). */
+const CAPACITY_REVIEW = {
+  arc: "text-emerald-600",
+  badge: "bg-amber-50 text-amber-800 border-amber-200",
+  dot: "bg-amber-500",
+  label: "Amarillo · Capacidad de pago",
+  titleColor: "text-amber-800",
+  title: "Sin señales de fraude, pero la cuota no cabe en el ingreso",
+  subtitle:
+    "El riesgo de fraude es bajo. Sugerencia: ajustar el monto o el plazo antes de aprobar.",
+  context: "Revisar capacidad de pago",
+  contextClass: "bg-amber-50 text-amber-900 border-amber-200",
+};
 
 const SEMAFORO_CONFIG = {
   verde: {
@@ -175,7 +201,11 @@ export default function Col3Resultado({ status, result, request, errorMsg, form 
     tabRefs.current[next]?.focus();
   }
 
-  const cfg = result ? SEMAFORO_CONFIG[result.semaforo] : null;
+  const capacityOnly =
+    result !== null &&
+    result.semaforo !== result.semaforo_fraude &&
+    result.semaforo_fraude === "verde";
+  const cfg = result ? (capacityOnly ? CAPACITY_REVIEW : SEMAFORO_CONFIG[result.semaforo]) : null;
   const ok = status === "success" && result !== null;
   const pendingMsg = "Evalúa la solicitud para ver este detalle.";
 
@@ -194,7 +224,7 @@ export default function Col3Resultado({ status, result, request, errorMsg, form 
       {/* Veredicto */}
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">Veredicto global de riesgo</h2>
+          <h2 className="text-base font-semibold text-slate-900">Recomendación</h2>
           {cfg && (
             <span
               className={`flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium ${cfg.badge}`}
@@ -241,7 +271,7 @@ export default function Col3Resultado({ status, result, request, errorMsg, form 
                 <span className="text-2xl font-bold leading-none tabular-nums text-slate-900">
                   {result.risk_score}
                 </span>
-                <span className="text-[10px] text-slate-500">/ 100</span>
+                <span className="text-[10px] text-slate-500">fraude / 100</span>
               </div>
             </div>
             <div className="flex flex-col gap-1">
@@ -251,9 +281,29 @@ export default function Col3Resultado({ status, result, request, errorMsg, form 
           </div>
         )}
 
+        {ok && (result.inconsistencias_financieras ?? []).length > 0 && (
+          <div>
+            <p className="mb-1.5 text-xs font-medium text-slate-500">
+              Inconsistencias en los datos financieros
+            </p>
+            <ul className="flex flex-wrap gap-1.5">
+              {(result.inconsistencias_financieras ?? []).map((name) => (
+                <li
+                  key={name}
+                  className="rounded-full border border-orange-200 bg-orange-50 px-2.5 py-0.5 text-xs font-medium text-orange-900"
+                >
+                  {INCONSISTENCIA_LABELS[name] ?? name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {ok && <CapacityCard result={result} />}
+
         {ok && (
           <div>
-            <p className="mb-2 text-xs font-medium text-slate-500">Desglose de motores híbridos</p>
+            <p className="mb-2 text-xs font-medium text-slate-500">Riesgo de fraude por motor</p>
             <div className="grid grid-cols-3 gap-2">
               <EngineTile
                 label="Reglas"

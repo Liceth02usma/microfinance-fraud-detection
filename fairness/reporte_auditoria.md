@@ -1,50 +1,50 @@
 # Reporte de auditoría ética — CrediConfianza
 
-Generado: 2026-11-26T16:49:57+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.0.0`
+Generado: 2026-11-27T01:07:38+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.1.0`
 
-Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos). Split de prueba: 2250 solicitudes (79 fraudes; 1132 rurales).
+Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos). Split de prueba: 2250 solicitudes (75 fraudes; 1127 rurales).
 
 ## Comparación de configuraciones (ablación)
 
 | Configuración | AUC | Precisión | Recall | F1 | FPR rural | FPR urbana |
 |---|---|---|---|---|---|---|
-| Lista de chequeo manual (simulada) | — | 0.042 | 1.000 | 0.081 | 100.00 % | 65.43 % |
-| Solo reglas expertas | 0.997 | 0.627 | 1.000 | 0.771 | 3.29 % | 1.02 % |
-| Solo red bayesiana | 0.996 | 0.971 | 0.835 | 0.898 | 0.18 % | 0.00 % |
-| Regresión logística (línea base ML) | 0.996 | 0.524 | 0.949 | 0.676 | 2.65 % | 3.62 % |
-| Solo XGBoost calibrado | 0.997 | 0.815 | 0.835 | 0.825 | 0.55 % | 0.84 % |
-| Sistema híbrido (reglas + bayes + ML) | 0.997 | 0.970 | 0.823 | 0.890 | 0.18 % | 0.00 % |
+| Lista de chequeo manual (simulada) | — | 0.039 | 0.973 | 0.076 | 100.00 % | 63.62 % |
+| Solo reglas expertas | 0.969 | 0.583 | 0.840 | 0.689 | 2.56 % | 1.57 % |
+| Solo red bayesiana | 0.955 | 0.857 | 0.640 | 0.733 | 0.46 % | 0.28 % |
+| Regresión logística (línea base ML) | 0.981 | 0.452 | 0.947 | 0.612 | 4.49 % | 3.42 % |
+| Solo XGBoost calibrado | 0.986 | 0.818 | 0.720 | 0.766 | 0.92 % | 0.18 % |
+| Sistema híbrido (reglas + bayes + ML) | 0.983 | 0.859 | 0.733 | 0.791 | 0.46 % | 0.37 % |
 
 ## Solicitantes legítimos enviados a revisión
 
-- Lista de chequeo simulada: rural 100.0 %, urbana 65.4 %.
-- Sistema híbrido (amarillo o rojo): rural 3.3 %, urbana 3.7 %.
+- Lista de chequeo simulada: rural 100.0 %, urbana 63.6 %.
+- Sistema híbrido (amarillo o rojo): rural 3.5 %, urbana 3.4 %.
 
 ## Tasa de falsos positivos por grupo (alerta roja, IC 95 % de Wilson)
 
 | Variable | Grupo | n | FP | FPR | IC 95 % |
 |---|---|---|---|---|---|
-| tipo_zona | rural | 1132 | 2 | 0.18 % | 0.05 % – 0.66 % |
-| tipo_zona | urbana | 1118 | 0 | 0.00 % | 0.00 % – 0.36 % |
-| genero | femenino | 1082 | 1 | 0.10 % | 0.02 % – 0.54 % |
-| genero | masculino | 1132 | 1 | 0.09 % | 0.02 % – 0.52 % |
-| genero | otro | 36 | 0 | 0.00 % | 0.00 % – 9.89 % |
-| pertenencia_etnica | afrodescendiente | 267 | 1 | 0.39 % | 0.07 % – 2.15 % |
-| pertenencia_etnica | campesino | 538 | 0 | 0.00 % | 0.00 % – 0.74 % |
-| pertenencia_etnica | indigena | 140 | 1 | 0.72 % | 0.13 % – 3.99 % |
-| pertenencia_etnica | ninguno | 1305 | 0 | 0.00 % | 0.00 % – 0.30 % |
+| tipo_zona | rural | 1127 | 5 | 0.46 % | 0.20 % – 1.07 % |
+| tipo_zona | urbana | 1123 | 4 | 0.37 % | 0.14 % – 0.95 % |
+| genero | femenino | 1119 | 6 | 0.55 % | 0.25 % – 1.20 % |
+| genero | masculino | 1090 | 2 | 0.19 % | 0.05 % – 0.69 % |
+| genero | otro | 41 | 1 | 2.44 % | 0.43 % – 12.60 % |
+| pertenencia_etnica | afrodescendiente | 247 | 1 | 0.41 % | 0.07 % – 2.31 % |
+| pertenencia_etnica | campesino | 582 | 1 | 0.18 % | 0.03 % – 1.00 % |
+| pertenencia_etnica | indigena | 136 | 1 | 0.78 % | 0.14 % – 4.26 % |
+| pertenencia_etnica | ninguno | 1285 | 6 | 0.48 % | 0.22 % – 1.05 % |
 
 ## Paridad entre grupos (fairlearn)
 
 | Variable | Diferencia de paridad demográfica | Diferencia de Equalized Odds |
 |---|---|---|
-| tipo_zona | 0.0030 | 0.0225 |
-| genero | 0.0036 | 0.1951 |
-| pertenencia_etnica | 0.0100 | 0.2500 |
+| tipo_zona | 0.0001 | 0.0714 |
+| genero | 0.0077 | 0.7500 |
+| pertenencia_etnica | 0.0312 | 0.1905 |
 
 ## Sugerencia de umbral
 
-Se escanearon umbrales 30–90 (paso 5) minimizando la brecha |FPR_rural − FPR_urbana| sobre el split de prueba. El umbral sugerido (40) reduce la brecha de 0.0018 a 0.0001. NO se aplica automáticamente: registrar en la bitácora de cambios (fecha, persona, motivo) y recomputar esta auditoría.
+Se escanearon umbrales 30–90 (paso 5) minimizando la brecha |FPR_rural − FPR_urbana| sobre el split de prueba. El umbral sugerido (75) reduce la brecha de 0.0009 a 0.0000. NO se aplica automáticamente: registrar en la bitácora de cambios (fecha, persona, motivo) y recomputar esta auditoría.
 
 ## Limitaciones
 

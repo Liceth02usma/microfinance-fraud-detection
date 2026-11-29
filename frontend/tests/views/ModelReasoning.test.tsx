@@ -11,14 +11,14 @@ async function evaluate(): Promise<void> {
 
 describe("Razonamiento de los modelos (HU-20)", () => {
   it("antes de evaluar invita a ejecutar la evaluación", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const panel = screen.getByRole("tabpanel", { name: /Razonamiento de los modelos/i });
     expect(within(panel).getByText(/Evalúa la solicitud/i)).toBeInTheDocument();
   });
 
   it("muestra el razonamiento de reglas, bayes, ML y fusión", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     await evaluate();
 
     const rules = screen.getByRole("region", { name: "Motor de reglas expertas" });
@@ -46,7 +46,7 @@ describe("Razonamiento de los modelos (HU-20)", () => {
 
   it("sin desglose del backend muestra las salidas agregadas", async () => {
     setScenario("ambiguo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     await evaluate();
     expect(screen.getByText(/no envió el desglose por evidencia/i)).toBeInTheDocument();
     expect(screen.getByText(/No hay contribuciones SHAP/i)).toBeInTheDocument();
@@ -54,7 +54,7 @@ describe("Razonamiento de los modelos (HU-20)", () => {
 
   it("las pestañas se recorren con las flechas del teclado", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     await evaluate();
     const first = screen.getByRole("tab", { name: /Razonamiento/i });
     fireEvent.keyDown(first, { key: "ArrowRight" });
@@ -68,7 +68,7 @@ describe("Razonamiento de los modelos (HU-20)", () => {
   });
 
   it("el resumen plegado lista las señales marcadas", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     const list = screen.getByRole("list", { name: /Señales débiles marcadas/i });
     expect(within(list).getByText("Sin historial crediticio")).toBeInTheDocument();
     expect(screen.getByText(/Ninguno marcado/i)).toBeInTheDocument();

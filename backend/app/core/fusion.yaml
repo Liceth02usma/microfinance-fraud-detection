@@ -1,7 +1,7 @@
 # Configuración de la fusión híbrida de motores (HU-18) y umbrales (HU-19).
 # La fórmula y los pesos viven aquí, no en el código (AGENTS.md).
 
-version: "1.0.0"
+version: "1.1.0"
 
 # ── Pesos de fusión (HU-18) ──────────────────────────────────────────────────
 # Estrategia elegida: promedio ponderado lineal sobre las salidas normalizadas
@@ -19,17 +19,21 @@ fusion:
     ml: 0.40         # probabilidad calibrada del XGBoost (HU-15)
 
 # ── Umbrales del semáforo (HU-19) ────────────────────────────────────────────
-# Calibrados contra la distribución de puntajes de data/test.csv:
+# Calibrados en data/val.csv (nunca en test, para no sesgar las métricas):
 #   - los casos con solo señales débiles (incluida la rural legítima con
-#     muchas señales, máx. ≈10 puntos) quedan por debajo de 20 → verde y
-#     jamás llegan a rojo (HU-18),
+#     muchas señales, < 1 punto) quedan por debajo de 20 → verde y jamás
+#     llegan a rojo (HU-18),
 #   - 1+ indicios fuertes activan el piso `strong_signal_floors` → amarillo,
-#   - 2+ indicios fuertes superan 65 de puntaje Y el piso → rojo.
+#   - 2+ indicios fuertes, o inconsistencias financieras que la red y el ML
+#     confirman (ingreso atípico + negocio nuevo…), superan 40 → rojo.
+# Estos umbrales clasifican SOLO el riesgo de fraude. La capacidad de pago
+# (app/core/financial.yaml) se combina después: sin capacidad, un verde pasa
+# a amarillo; nunca a rojo.
 # Nota: el cambio de umbral queda registrado con fecha/persona/motivo en la
 # bitácora y obliga a recomputar las métricas de equidad (HU-19, HU-21).
 thresholds:
   verde_max: 20       # score < 20 → verde (aprobar con criterio del analista)
-  amarillo_max: 65    # 20 ≤ score < 65 → amarillo; ≥ 65 → rojo
+  amarillo_max: 40    # 20 ≤ score < 40 → amarillo; ≥ 40 → rojo
   # Pisos independientes del puntaje: un indicio fuerte nunca queda verde y
   # dos o más siempre escalan al comité (criterio del comité de riesgo).
   strong_signal_floors:
@@ -42,6 +46,9 @@ thresholds:
     - date: "2026-11-23"
       person: "equipo-desarrollo"
       reason: "Umbrales iniciales: verde_max=20, amarillo_max=65 y pisos por indicios fuertes (1→amarillo, 2→rojo); garantiza que la señal débil aislada jamás llegue a rojo (HU-18)."
+    - date: "2026-11-26"
+      person: "equipo-desarrollo"
+      reason: "Rediseño financiero (dataset con inconsistencias de ingreso, antigüedad y monto; fraude sin indicio fuerte en parte de los casos). Recalibrado en data/val.csv: amarillo_max 65→40 sube F1 de 0,83 a 0,88 con FPR 0,23 %; verde_max se mantiene en 20. La señal débil aislada sigue sin llegar a rojo."
 
 # ── Degradación gracefully (HU-18) ───────────────────────────────────────────
 # Si un motor falla o no tiene datos, la fusión renormaliza los pesos entre

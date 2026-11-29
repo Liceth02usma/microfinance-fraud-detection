@@ -68,6 +68,11 @@ WEAK_LABELS = {
     "negocio_pequeno_monto": "Negocio pequeño para el monto",
     "direccion_sin_georreferenciar": "Dirección sin georreferenciar",
 }
+FINANCIAL_LABELS = {
+    "ingreso_atipico": "Ingreso atípico para la actividad",
+    "negocio_nuevo": "Negocio con menos de 6 meses",
+    "monto_alto_relativo": "Monto mayor a 18 meses de ingreso",
+}
 STRONG_LABELS = {
     "cedula_alterada": "Cédula alterada",
     "ingresos_inconsistentes": "Ingresos inconsistentes",
@@ -129,6 +134,16 @@ def _likelihood_ratios() -> list[dict[str, Any]]:
                 "lr_urbana": _r(p_si / p_no, 1),
             }
         )
+    for name, (p_no, p_si) in bayesian.FINANCIAL_CPDS.items():
+        rows.append(
+            {
+                "signal": name,
+                "label": FINANCIAL_LABELS[name],
+                "kind": "financiera",
+                "lr_rural": _r(p_si / p_no, 1),
+                "lr_urbana": _r(p_si / p_no, 1),
+            }
+        )
     for name, table in bayesian.WEAK_CPDS.items():
         rows.append(
             {
@@ -163,7 +178,15 @@ def _rules_summary() -> dict[str, Any]:
             }
             for r in rules
             if r["id"]
-            in {"R-STRONG-01", "R-STRONG-02", "R-WEAK-06", "R-WEAK-07", "R-WEAK-13", "R-SAFE-01"}
+            in {
+                "R-STRONG-01",
+                "R-STRONG-02",
+                "R-FIN-01",
+                "R-FIN-02",
+                "R-WEAK-06",
+                "R-WEAK-07",
+                "R-SAFE-01",
+            }
         ],
     }
 
@@ -205,14 +228,18 @@ def compute() -> dict[str, Any]:
     s_bayes = np.empty(n)
     s_ml = np.empty(n)
     s_hybrid = np.empty(n)
-    semaforo = np.empty(n, dtype=object)
+    semaforo = np.empty(n, dtype=object)  # solo riesgo de fraude
+    semaforo_final = np.empty(n, dtype=object)  # fraude + capacidad de pago
+    capacidad = np.empty(n, dtype=object)
     for i, row in test.iterrows():
         res = engine.evaluate(_row_to_request(row), explain=False)
         s_rules[i] = res.rules.subscore
         s_bayes[i] = res.bayesian_probability or 0.0
         s_ml[i] = res.ml_probability or 0.0
         s_hybrid[i] = res.risk_score
-        semaforo[i] = res.semaforo.value
+        semaforo[i] = (res.semaforo_fraude or res.semaforo).value
+        semaforo_final[i] = res.semaforo.value
+        capacidad[i] = res.capacity.nivel if res.capacity else "n/d"
 
     baseline = BaselineLogisticModel.load(MODELS_DIR / "baseline_logistic.joblib")
     s_logit = baseline.predict_proba(test)
@@ -335,6 +362,16 @@ def compute() -> dict[str, Any]:
         },
         "review_rates_legit": review_rates,
         "semaforo_distribution": semaforo_dist,
+        "capacity": {
+            "distribution": {
+                nivel: int((capacidad == nivel).sum())
+                for nivel in ("adecuada", "ajustada", "insuficiente")
+            },
+            # Legítimos que pasan a amarillo solo por capacidad de pago.
+            "legit_to_review_by_capacity": int(
+                ((semaforo == "verde") & (semaforo_final == "amarillo") & legit).sum()
+            ),
+        },
         "audit": {
             "global_metrics": audit["global_metrics"],
             "fpr_by_group": audit["fpr_by_group"],

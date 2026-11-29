@@ -136,7 +136,7 @@ export default function ValoracionesPage(): JSX.Element {
             Descargar historial (PDF)
           </a>
           <Link
-            to="/simulador"
+            to="/analizador"
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50"
           >
             Nueva valoración
@@ -175,7 +175,7 @@ export default function ValoracionesPage(): JSX.Element {
         <div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-slate-600">
           <p className="font-semibold">Todavía no hay valoraciones guardadas.</p>
           <p className="text-sm">
-            Evalúa una solicitud en el simulador y usa «Guardar valoración».
+            Evalúa una solicitud en el analizador de fraude y usa «Guardar valoración».
           </p>
         </div>
       ) : null}

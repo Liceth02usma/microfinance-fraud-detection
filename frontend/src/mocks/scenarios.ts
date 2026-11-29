@@ -81,6 +81,19 @@ const WEAK_ONLY_THRESHOLD = 5;
 const RURAL_LEGIT: EvaluationResponse = {
   risk_score: 12,
   semaforo: "verde",
+  semaforo_fraude: "verde",
+  capacidad_pago: {
+    nivel: "adecuada",
+    cuota_estimada: 419442.86,
+    carga_financiera: 0.1498,
+    tasa_mensual: 0.014,
+    monto_maximo_sugerido: null,
+    plazo_sugerido: null,
+    edad_fin_credito: 44,
+    edad_excede: false,
+    mensaje: "La cuota estimada ($ 419.443) es el 15 % del ingreso: capacidad adecuada.",
+  },
+  inconsistencias_financieras: [],
   activated_rules: [],
   bayesian_probability: 0.08,
   ml_probability: 0.05,
@@ -154,6 +167,19 @@ const RURAL_LEGIT: EvaluationResponse = {
 const URBAN_FRAUD: EvaluationResponse = {
   risk_score: 95,
   semaforo: "rojo",
+  semaforo_fraude: "rojo",
+  capacidad_pago: {
+    nivel: "adecuada",
+    cuota_estimada: 764128.38,
+    carga_financiera: 0.0546,
+    tasa_mensual: 0.025,
+    monto_maximo_sugerido: null,
+    plazo_sugerido: null,
+    edad_fin_credito: 32,
+    edad_excede: false,
+    mensaje: "La cuota estimada ($ 764.128) es el 5 % del ingreso: capacidad adecuada.",
+  },
+  inconsistencias_financieras: ["ingreso_atipico", "negocio_nuevo"],
   activated_rules: [
     {
       id_regla: "R-STRONG-CEDULA",
@@ -224,6 +250,19 @@ const URBAN_FRAUD: EvaluationResponse = {
 const AMBIGUOUS: EvaluationResponse = {
   risk_score: 45,
   semaforo: "amarillo",
+  semaforo_fraude: "amarillo",
+  capacidad_pago: {
+    nivel: "adecuada",
+    cuota_estimada: 782171.94,
+    carga_financiera: 0.2444,
+    tasa_mensual: 0.014,
+    monto_maximo_sugerido: null,
+    plazo_sugerido: null,
+    edad_fin_credito: 58,
+    edad_excede: false,
+    mensaje: "La cuota estimada ($ 782.172) es el 24 % del ingreso: capacidad adecuada.",
+  },
+  inconsistencias_financieras: [],
   activated_rules: [
     {
       id_regla: "R-STRONG-INGRESOS",

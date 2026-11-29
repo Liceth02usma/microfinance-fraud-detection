@@ -231,14 +231,58 @@ class EngineReasoning(BaseModel):
     fusion: FusionReasoning
 
 
+class NivelCapacidad(str, Enum):
+    """Capacidad de pago según la carga financiera (cuota / ingreso)."""
+
+    ADECUADA = "adecuada"
+    AJUSTADA = "ajustada"
+    INSUFICIENTE = "insuficiente"
+
+
+class CapacidadPago(BaseModel):
+    """Capacidad de pago: dimensión separada del riesgo de fraude.
+
+    Un solicitante legítimo puede no tener capacidad de pago; eso lleva a
+    ajustar monto o plazo, nunca a una alerta de fraude.
+    """
+
+    nivel: NivelCapacidad = Field(..., description="adecuada | ajustada | insuficiente")
+    cuota_estimada: float = Field(..., ge=0, description="Cuota mensual fija estimada (COP)")
+    carga_financiera: float = Field(..., ge=0, description="Cuota / ingreso mensual declarado")
+    tasa_mensual: float = Field(..., ge=0, description="Tasa mensual supuesta del producto")
+    monto_maximo_sugerido: float | None = Field(
+        None, description="Monto viable con el plazo actual (solo si la capacidad no alcanza)"
+    )
+    plazo_sugerido: int | None = Field(
+        None, description="Plazo estándar con el que la cuota sería viable, si existe"
+    )
+    edad_fin_credito: float = Field(..., description="Edad del titular al terminar de pagar")
+    edad_excede: bool = Field(..., description="True si supera la edad máxima de la política")
+    mensaje: str = Field(..., description="Explicación en lenguaje claro")
+
+
 class EvaluationResponse(BaseModel):
     """Respuesta unificada del servicio de evaluación.
 
     El sistema recomienda; la decisión final es del analista humano (HU-09, HU-26).
     """
 
-    risk_score: float = Field(..., ge=0, le=100, description="Puntaje de riesgo 0-100")
-    semaforo: Semaforo = Field(..., description="Clasificación: verde/amarillo/rojo")
+    risk_score: float = Field(..., ge=0, le=100, description="Puntaje de riesgo de fraude 0-100")
+    semaforo: Semaforo = Field(
+        ...,
+        description=(
+            "Recomendación final: combina el riesgo de fraude y la capacidad de pago "
+            "(sin capacidad de pago nunca queda en verde)"
+        ),
+    )
+    semaforo_fraude: Semaforo = Field(
+        ..., description="Clasificación solo por riesgo de fraude (umbrales de fusion.yaml)"
+    )
+    capacidad_pago: CapacidadPago = Field(..., description="Evaluación de capacidad de pago")
+    inconsistencias_financieras: list[str] = Field(
+        default_factory=list,
+        description="Inconsistencias calculadas de los datos (ingreso atípico, negocio nuevo…)",
+    )
     activated_rules: list[RuleActivation] = Field(
         default_factory=list, description="Reglas activadas por el motor de reglas"
     )

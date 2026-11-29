@@ -95,3 +95,24 @@ Ejecutadas el 2026-11-08 en local, sobre el árbol de esta entrega:
 | D26 | El artículo vive en `/articulo`; el desplegable y el pie enlazan `/articulo#ancla` y `AppLayout` desplaza hasta el ancla. | Los enlaces `#ancla` no funcionaban fuera de la portada. |
 
 **Evidencia:** backend `uv run pytest` 172 pruebas, cobertura 94,6 %; `ruff check` sin errores. Frontend 89 pruebas, cobertura 99 %; `npm run lint` y `npm run build` sin errores.
+
+---
+
+## 2026-11-26 · Rediseño financiero del analizador y nueva portada
+
+**Hallazgo:** el veredicto ignoraba los datos financieros. Con la misma solicitud, pasar el ingreso de $2,5 M a $300 mil pidiendo $18 M a 6 meses no cambiaba el puntaje (0,07, verde). Causas: el generador decidía el fraude al azar y sin relación con monto, ingreso, plazo, edad ni antigüedad (correlación 0,00–0,02); la red bayesiana no tenía nodos financieros y las reglas solo leían casillas.
+
+| # | Decisión | Motivación |
+| --- | --- | --- |
+| D27 | Nuevo módulo `app/engines/financial.py` con supuestos en `app/core/financial.yaml`: cuota por amortización francesa con tasa por producto, carga financiera (cuota/ingreso), monto en meses de ingreso, edad al terminar de pagar. | Que el sistema use los datos de la solicitud con fórmulas auditables. |
+| D28 | **Dos dimensiones:** riesgo de fraude y capacidad de pago. Sin capacidad, un verde pasa a amarillo; nunca a rojo. La respuesta trae `semaforo_fraude`, `capacidad_pago` (con monto o plazo viable) e `inconsistencias_financieras`. | Un solicitante sobreendeudado no es sospechoso de fraude. Decisión del equipo (2026-11-26). |
+| D29 | Inconsistencias financieras calculadas como evidencia de fraude: ingreso atípico para la actividad, negocio con menos de 6 meses, monto mayor a 18 meses de ingreso, monto fuera del rango del producto. Entran a las reglas (R-FIN-01..04), a la red bayesiana (3 nodos) y al ML. | Antes, "ingresos inconsistentes" solo existía como casilla manual. |
+| D30 | La cuota y la carga financiera **no** entran al modelo de fraude. | Evita que el ML aprenda a tratar el sobreendeudamiento (más frecuente en ingresos estacionales) como fraude. |
+| D31 | Generador coherente: los legítimos piden un monto acorde a su ingreso (12 % sobreendeudados); el fraude sigue patrones (ingreso inflado ×4–9, negocio reciente, monto cercano al máximo) y los indicios fuertes ya no lo acompañan siempre (22 % cada uno). | Datos realistas: parte del fraude solo se detecta por los datos financieros. |
+| D32 | Las CPDs de la red se estiman del dataset y se versionan en `knowledge/red_bayesiana_cpds.json` (`scripts/estimate_bayes_cpds.py`). | Cada probabilidad queda auditable y regenerable. |
+| D33 | Salvaguardas rurales (R-SAFE) no aplican si hay inconsistencias financieras. | Un ingreso inverosímil es igual de sospechoso en el campo. |
+| D34 | `amarillo_max` 65 → 40, calibrado en `data/val.csv` (F1 0,83 → 0,88; FPR 0,23 %). | Recalibración obligada por el nuevo dataset; registrado en `fusion.yaml`. |
+| D35 | `scripts/bootstrap.py` reconstruye datos, red y modelos; la CI lo ejecuta antes de las pruebas. | `data/` y `models/` no se versionan: en un clon limpio no existían y las pruebas de motores fallaban. |
+| D36 | "Simulador" pasa a llamarse **Analizador de fraude** (`/analizador`; `/simulador` redirige). Nueva portada con la historia de la cooperativa, el problema y la propuesta. | Pedido del equipo. |
+
+**Evidencia:** backend 203 pruebas, cobertura 95 %; frontend 107 pruebas, cobertura 98,8 %; lint y build sin errores. Métricas del artículo regeneradas con `export_metrics.py`.

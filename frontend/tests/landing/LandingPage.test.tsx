@@ -1,24 +1,41 @@
 import { screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { articleHeader, articleSections } from "../../src/views/landing/data/content";
-import { ARTICLE_PATH, primaryNavLinks } from "../../src/views/landing/data/site";
+import { milestones, problems } from "../../src/views/landing/data/home";
+import { ANALYZER_PATH, ARTICLE_PATH, primaryNavLinks } from "../../src/views/landing/data/site";
 import { renderRoute } from "../helpers/renderRoute";
 
 describe("LandingPage (ruta /)", () => {
-  it("renderiza el hero y los accesos al artículo, el simulador y las valoraciones", () => {
+  it("cuenta la historia de la cooperativa, el problema y la propuesta", () => {
     renderRoute();
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
-      }),
+      screen.getByRole("heading", { level: 1, name: /prestando al campo/i }),
     ).toBeInTheDocument();
+    // Historia: los hitos del enunciado, de 1989 a 2024.
+    expect(
+      screen.getByRole("heading", { level: 2, name: /fondo parroquial/i }),
+    ).toBeInTheDocument();
+    for (const m of milestones) {
+      expect(screen.getByText(m.year)).toBeInTheDocument();
+    }
+    // Problema: demoras, falsos positivos y sesgo rural.
+    expect(
+      screen.getByRole("heading", { level: 2, name: /se lee como sospecha/i }),
+    ).toBeInTheDocument();
+    for (const p of problems) {
+      expect(screen.getByRole("heading", { level: 3, name: p.title })).toBeInTheDocument();
+    }
+    // Propuesta con resultados reales y su aclaración.
+    expect(
+      screen.getByRole("heading", { level: 2, name: "El analizador de fraude" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Resultados sobre datos sintéticos/i)).toBeInTheDocument();
+
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
     expect(hrefs).toContain(ARTICLE_PATH);
+    expect(hrefs).toContain(ANALYZER_PATH);
     expect(hrefs).toContain("/valoraciones");
-    // El artículo ya no se monta en la portada: vive en su propia ruta.
-    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
   });
 
   it("renderiza las 12 secciones del artículo en /articulo", () => {
@@ -79,7 +96,7 @@ describe("LandingPage (ruta /)", () => {
       expect(hrefs).toContain(navLink.href);
     }
     // CTA de simulador: navegación, hero, encabezado, tarjeta y barra flotante.
-    expect(hrefs.filter((href) => href === "/simulador").length).toBeGreaterThanOrEqual(4);
+    expect(hrefs.filter((href) => href === "/analizador").length).toBeGreaterThanOrEqual(4);
   });
 
   it("muestra el estado del backend y el enlace de salto accesible en el pie", () => {
@@ -97,7 +114,7 @@ describe("LandingPage (ruta /)", () => {
 
     // La barra queda `aria-hidden` hasta que se hace scroll (patrón del diseño).
     expect(
-      screen.getByRole("link", { name: /Probar Simulador Ahora/i, hidden: true }),
+      screen.getByRole("link", { name: /Ir al analizador de fraude/i, hidden: true }),
     ).toBeInTheDocument();
   });
 });

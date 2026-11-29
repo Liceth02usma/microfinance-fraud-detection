@@ -373,7 +373,7 @@ export default function Col1Parametros({
               onChange={(v) => onField({ monto: v })}
             />
             <SliderRow
-              label="Ingreso mensual ponderado"
+              label="Ingreso mensual declarado"
               display={fmt(form.ingresos)}
               min={500000}
               max={20000000}
@@ -401,6 +401,19 @@ export default function Col1Parametros({
                 onChange={(v) => onField({ edad: v })}
               />
             </div>
+            <SliderRow
+              label="Antigüedad del negocio"
+              display={
+                form.antiguedad >= 24
+                  ? `${Math.floor(form.antiguedad / 12)} años${form.antiguedad % 12 ? ` y ${form.antiguedad % 12} meses` : ""}`
+                  : `${form.antiguedad} meses`
+              }
+              min={0}
+              max={240}
+              step={1}
+              value={form.antiguedad}
+              onChange={(v) => onField({ antiguedad: v })}
+            />
           </div>
         </Accordion>
 

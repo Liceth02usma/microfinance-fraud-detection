@@ -13,6 +13,7 @@ import type { ArticleSection } from "../types";
 
 const CATEGORY_LABEL: Record<string, string> = {
   fuerte: "Fuerte",
+  financiera: "Financiera",
   debil: "Débil",
   salvaguarda: "Salvaguarda",
   bias: "Auditoría",
@@ -75,7 +76,7 @@ export const sectionsNineToTwelve: ArticleSection[] = [
       {
         kind: "paragraph",
         segments: [
-          `La base de reglas (versión ${metrics.rules.version}) tiene ${metrics.rules.total} reglas: ${byCat.debil ?? 0} de señales débiles, ${byCat.fuerte ?? 0} de indicios fuertes, ${byCat.salvaguarda ?? 0} salvaguardas de equidad y ${byCat.bias ?? 0} de auditoría. La fusión pondera reglas (${num(w.rules, 2)}), red bayesiana (${num(w.bayesian, 2)}) y XGBoost (${num(w.ml, 2)}); un puntaje menor a ${metrics.fusion.verde_max} es verde y desde ${metrics.fusion.amarillo_max} es rojo. Un indicio fuerte nunca queda en verde y dos o más llevan a rojo. La Tabla B1 muestra reglas representativas tal como están en `,
+          `La base de reglas (versión ${metrics.rules.version}) tiene ${metrics.rules.total} reglas: ${byCat.debil ?? 0} de señales débiles, ${byCat.fuerte ?? 0} de indicios fuertes, ${byCat.financiera ?? 0} de inconsistencias financieras, ${byCat.salvaguarda ?? 0} salvaguardas de equidad y ${byCat.bias ?? 0} de auditoría. La fusión pondera reglas (${num(w.rules, 2)}), red bayesiana (${num(w.bayesian, 2)}) y XGBoost (${num(w.ml, 2)}); un puntaje menor a ${metrics.fusion.verde_max} es verde y desde ${metrics.fusion.amarillo_max} es rojo. Un indicio fuerte nunca queda en verde y dos o más llevan a rojo. La Tabla B1 muestra reglas representativas tal como están en `,
           { mono: "knowledge/reglas.yaml" },
           ":",
         ],
@@ -118,7 +119,7 @@ export const sectionsNineToTwelve: ArticleSection[] = [
         segments: [
           `El sistema híbrido combina la precisión de la red bayesiana (${num(ablation[2]?.precision)}) con la explicación por reglas y SHAP. Además, solo ${pct(rr.hybrid_rural)} de los rurales legítimos y ${pct(rr.hybrid_urbana)} de los urbanos legítimos quedan en amarillo o rojo, frente a ${pct(rr.checklist_rural)} y ${pct(rr.checklist_urbana)} con la lista de chequeo. `,
           { strong: "Limitación:" },
-          " en el generador sintético el fraude depende sobre todo de los indicios fuertes, por eso todos los motores alcanzan un AUC casi perfecto. Con datos reales se espera un desempeño menor.",
+          " el fraude sintético se genera con patrones conocidos (ingreso inflado, negocio recién creado, monto cercano al máximo e indicios de la verificación), así que el AUC sigue siendo alto. Con datos reales anonimizados de la cooperativa se espera un desempeño menor.",
         ],
       },
     ],

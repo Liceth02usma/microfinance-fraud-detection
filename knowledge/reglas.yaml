@@ -4,12 +4,14 @@
 # sola a un solicitante legítimo (HU-18: señal débil aislada jamás llega a rojo).
 # Migrado desde frontend/src/data/rules.ts (las reglas viven aquí, no en la UI).
 
-version: "1.0.0"
+version: "1.1.0"
 descripcion: >
-  24 reglas expertas para la detección de fraude en microcrédito de CrediConfianza:
-  13 señales débiles con contexto rural, 6 indicios fuertes, 3 salvaguardas de
-  equidad y 2 reglas de auditoría/paridad. Fuente: matriz de adquisición del
-  conocimiento y escenario del enunciado.
+  28 reglas expertas para la detección de fraude en microcrédito de CrediConfianza:
+  13 señales débiles con contexto rural, 6 indicios fuertes, 4 inconsistencias
+  financieras calculadas de los datos de la solicitud, 3 salvaguardas de equidad
+  y 2 reglas de auditoría/paridad. Fuente: matriz de adquisición del conocimiento
+  y escenario del enunciado. Los umbrales financieros viven en
+  backend/app/core/financial.yaml.
 
 reglas:
   # ── 13 señales débiles (HU-02) ──────────────────────────────────────────────
@@ -237,10 +239,51 @@ reglas:
     justificacion: "Negocio inconsistente: la inspección de campo comprueba inexistencia de la explotación declarada."
     fuente: "Matriz de adquisición de conocimiento; visita al negocio"
 
+  # ── 4 inconsistencias financieras (calculadas, no marcadas a mano) ─────────
+  # Se derivan del monto, el ingreso, el plazo, el producto y la antigüedad
+  # (backend/app/engines/financial.py). No son señales débiles: no se topan en
+  # zona rural, porque un ingreso inverosímil es igual de sospechoso en ambas.
+  # La capacidad de pago (cuota / ingreso) NO es una regla de fraude.
+  - id: R-FIN-01
+    categoria: financiera
+    senal: ingreso_atipico
+    condicion: "SI ingresos_declarados > umbral del tipo de negocio (financial.yaml)"
+    accion: sumar_peso
+    peso: 0.25
+    justificacion: "Ingreso declarado atípico para la actividad: supera lo habitual para este tipo de negocio; pedir soportes de ventas o de cosecha."
+    fuente: "Matriz de adquisición de conocimiento; revisión del comité de riesgo"
+
+  - id: R-FIN-02
+    categoria: financiera
+    senal: negocio_nuevo
+    condicion: "SI antiguedad_negocio_meses < 6"
+    accion: sumar_peso
+    peso: 0.15
+    justificacion: "Negocio con menos de 6 meses de operación: poca trayectoria para respaldar el crédito; verificar existencia y actividad real."
+    fuente: "Matriz de adquisición de conocimiento; visita al negocio"
+
+  - id: R-FIN-03
+    categoria: financiera
+    senal: monto_alto_relativo
+    condicion: "SI monto_solicitado > 18 meses de ingresos_declarados"
+    accion: sumar_peso
+    peso: 0.20
+    justificacion: "Monto muy alto frente al ingreso declarado: más de 18 meses de ingreso; revisar destino del crédito y coherencia de la solicitud."
+    fuente: "Matriz de adquisición de conocimiento; lista de chequeo de analistas"
+
+  - id: R-FIN-04
+    categoria: financiera
+    senal: monto_fuera_rango
+    condicion: "SI monto_solicitado fuera del rango del producto (financial.yaml)"
+    accion: sumar_peso
+    peso: 0.10
+    justificacion: "Monto fuera del rango de la línea de crédito: verificar que el producto elegido corresponda al destino real."
+    fuente: "Políticas de crédito de la cooperativa (escenario del enunciado)"
+
   # ── 3 salvaguardas de equidad (HU-18 / HU-04) ──────────────────────────────
   - id: R-SAFE-01
     categoria: salvaguarda
-    condicion: "SI tipo_zona == rural Y indicios_fuertes == 0"
+    condicion: "SI tipo_zona == rural Y indicios_fuertes == 0 Y inconsistencias_financieras == 0"
     accion: aplicar_tope_rural
     peso: -0.15
     justificacion: "Salvaguarda algorítmica: en casos rurales sin indicios fuertes el subpuntaje de reglas se topa para evitar exclusión del campesinado."
@@ -248,7 +291,7 @@ reglas:
 
   - id: R-SAFE-02
     categoria: salvaguarda
-    condicion: "SI es_estacional == true Y indicios_fuertes == 0"
+    condicion: "SI es_estacional == true Y indicios_fuertes == 0 Y inconsistencias_financieras == 0"
     accion: ajustar_ciclo_amortizacion
     peso: -0.05
     justificacion: "Sincronización de cuotas con temporadas de cosecha semestral; reduce riesgo percibido por estacionalidad legítima (solo sin indicios fuertes)."
@@ -256,7 +299,7 @@ reglas:
 
   - id: R-SAFE-03
     categoria: salvaguarda
-    condicion: "SI tipo_negocio IN (parcela_finca, plaza_mercado_feria) Y indicios_fuertes == 0"
+    condicion: "SI tipo_negocio IN (parcela_finca, plaza_mercado_feria) Y indicios_fuertes == 0 Y inconsistencias_financieras == 0"
     accion: bonificar_confianza_comunitaria
     peso: -0.05
     justificacion: "Reconocimiento de arraigo productivo en parcela o plaza campesina; validación social en asamblea cooperativa (solo sin indicios fuertes)."

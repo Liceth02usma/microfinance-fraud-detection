@@ -10,6 +10,7 @@ modo que nadie puede registrar un puntaje distinto al que produjo el motor.
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterator
@@ -17,6 +18,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
+from app.engines.financial import capacity_from_request
 from app.schemas.evaluation import EvaluationRequest, EvaluationResponse, Semaforo
 from app.schemas.valuations import (
     RECOMMENDED_DECISION,
@@ -88,14 +90,41 @@ def _summary(row: sqlite3.Row) -> ValuationSummary:
     )
 
 
+def _load_result(raw: str, solicitud: EvaluationRequest) -> EvaluationResponse:
+    """Lee el resultado guardado; completa los campos que no existían antes.
+
+    Las valoraciones guardadas antes de la versión con capacidad de pago no
+    traen `capacidad_pago` ni `semaforo_fraude`. La capacidad es un cálculo
+    determinista de la solicitud (no depende del modelo), así que se puede
+    reconstruir sin alterar la recomendación que se guardó.
+    """
+    data = json.loads(raw)
+    if "capacidad_pago" not in data:
+        cap = capacity_from_request(solicitud)
+        data["capacidad_pago"] = {
+            "nivel": cap.nivel,
+            "cuota_estimada": cap.cuota_estimada,
+            "carga_financiera": cap.carga_financiera,
+            "tasa_mensual": cap.tasa_mensual,
+            "monto_maximo_sugerido": cap.monto_maximo_sugerido,
+            "plazo_sugerido": cap.plazo_sugerido,
+            "edad_fin_credito": cap.edad_fin_credito,
+            "edad_excede": cap.edad_excede,
+            "mensaje": cap.mensaje,
+        }
+    data.setdefault("semaforo_fraude", data.get("semaforo"))
+    return EvaluationResponse.model_validate(data)
+
+
 def _record(row: sqlite3.Row) -> ValuationRecord:
     summary = _summary(row)
+    solicitud = EvaluationRequest.model_validate_json(row["solicitud_json"])
     return ValuationRecord(
         **summary.model_dump(),
         motivo=str(row["motivo"]),
         observaciones=row["observaciones"],
-        solicitud=EvaluationRequest.model_validate_json(row["solicitud_json"]),
-        resultado=EvaluationResponse.model_validate_json(row["resultado_json"]),
+        solicitud=solicitud,
+        resultado=_load_result(row["resultado_json"], solicitud),
         version_sistema=str(row["version_sistema"]),
     )
 

@@ -19,6 +19,7 @@ const BLANK_FORM: FormState = {
   ingresos: 500000,
   plazo: 12,
   edad: 18,
+  antiguedad: 36,
   weak: Array(13).fill(false) as boolean[],
   strong: Array(6).fill(false) as boolean[],
 };
@@ -32,8 +33,9 @@ const DEFAULT_FORM: FormState = {
   esEstacional: true,
   monto: 8500000,
   ingresos: 2800000,
-  plazo: 36,
+  plazo: 24,
   edad: 42,
+  antiguedad: 96,
   // sw-1,2,3,4,6,7,8,13 → índices 0,1,2,3,5,6,7,12
   weak: [true, true, true, true, false, true, true, true, false, false, false, false, true],
   strong: [false, false, false, false, false, false],
@@ -45,13 +47,15 @@ const CASOS: Record<"rural_legitimo" | "urbano_fraude" | "ambiguo", FormState> =
     zona: "urbana",
     genero: "masculino",
     pertenenciaEtnica: "ninguno",
-    producto: "consumo",
+    producto: "microempresa",
     tipoNegocio: "local_fijo",
     esEstacional: false,
-    monto: 35000000,
+    // Ingreso atípico para un local, negocio de 3 meses y monto máximo.
+    monto: 18000000,
     ingresos: 14000000,
     plazo: 36,
     edad: 29,
+    antiguedad: 3,
     // sw-4, sw-10 → índices 3, 9
     weak: [false, false, false, true, false, false, false, false, false, true, false, false, false],
     // sf-1, sf-2, sf-3 → índices 0, 1, 2
@@ -68,6 +72,7 @@ const CASOS: Record<"rural_legitimo" | "urbano_fraude" | "ambiguo", FormState> =
     ingresos: 3200000,
     plazo: 36,
     edad: 55,
+    antiguedad: 48,
     // sw-1,3,5,8,12 → índices 0,2,4,7,11
     weak: [true, false, true, false, true, false, false, true, false, false, false, true, false],
     // sf-2 → índice 1
@@ -85,6 +90,7 @@ const LIMITS = {
   ingresos: { min: 1, max: 20_000_000 },
   plazo: { min: 6, max: 36 },
   edad: { min: 18, max: 72 },
+  antiguedad: { min: 0, max: 720 },
 } as const;
 
 /** Recorta `value` al rango [min, max]. */
@@ -96,7 +102,7 @@ function buildRequest(form: FormState): EvaluationRequest {
   return {
     id_solicitud: `SIM-${Date.now()}`,
     tipo_zona: form.zona,
-    oficina: form.zona === "rural" ? "Oficina rural (simulador)" : "Oficina urbana (simulador)",
+    oficina: form.zona === "rural" ? "Oficina rural" : "Oficina urbana",
     genero: form.genero,
     pertenencia_etnica: form.pertenenciaEtnica,
     producto_credito: form.producto,
@@ -106,7 +112,7 @@ function buildRequest(form: FormState): EvaluationRequest {
     ingresos_declarados: clamp(form.ingresos, LIMITS.ingresos.min, LIMITS.ingresos.max),
     edad_solicitante: clamp(form.edad, LIMITS.edad.min, LIMITS.edad.max),
     es_estacional: form.esEstacional,
-    antiguedad_negocio_meses: 36,
+    antiguedad_negocio_meses: clamp(form.antiguedad, LIMITS.antiguedad.min, LIMITS.antiguedad.max),
     // 13 señales débiles
     sin_historial: form.weak[0],
     vive_lejos: form.weak[1],
@@ -132,7 +138,7 @@ function buildRequest(form: FormState): EvaluationRequest {
   };
 }
 
-export default function SimuladorPage() {
+export default function AnalizadorPage() {
   const [form, setForm] = useState<FormState>(DEFAULT_FORM);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [result, setResult] = useState<EvaluationResponse | null>(null);
@@ -228,11 +234,12 @@ export default function SimuladorPage() {
       <div className="w-full border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-[1320px] px-6 py-5">
           <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-            Simulador de Inferencia Híbrida y Auditoría Ética
+            Analizador de fraude
           </h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-600">
-            Reglas expertas, red bayesiana y modelo ML combinados en una recomendación explicable.
-            La decisión final siempre es humana.
+            Ingresa los datos de la solicitud. El analizador estima el riesgo de fraude con reglas
+            expertas, una red bayesiana y un modelo ML, y por separado la capacidad de pago. La
+            decisión final siempre es humana.
           </p>
         </div>
       </div>

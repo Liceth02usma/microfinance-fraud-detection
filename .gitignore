@@ -45,4 +45,6 @@ models/*
 data/*
 !data/.gitkeep
 
-contexto/data/valuations.sqlite3
+contexto/
+data/valuations.sqlite3
+.claude/

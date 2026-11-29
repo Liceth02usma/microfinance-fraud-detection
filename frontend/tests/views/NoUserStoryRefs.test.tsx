@@ -10,7 +10,7 @@ import { renderRoute } from "../helpers/renderRoute";
 const HU_PATTERN = /\bHU-?\d+/;
 
 describe("Sin referencias a historias de usuario en la interfaz", () => {
-  it.each(["/", "/articulo", "/arquitectura", "/roles", "/simulador", "/valoraciones"])(
+  it.each(["/", "/articulo", "/arquitectura", "/roles", "/analizador", "/valoraciones"])(
     "la ruta %s no muestra HU-xx",
     async (route) => {
       const { container } = renderRoute([route]);
@@ -23,7 +23,7 @@ describe("Sin referencias a historias de usuario en la interfaz", () => {
     "el resultado evaluado (%s) no muestra HU-xx",
     async (scenario) => {
       setScenario(scenario);
-      const { container } = renderRoute(["/simulador"]);
+      const { container } = renderRoute(["/analizador"]);
       fireEvent.click(screen.getByRole("button", { name: /Evaluar solicitud/i }));
       await screen.findByRole("region", { name: "Red bayesiana" });
       expect(container.textContent ?? "").not.toMatch(HU_PATTERN);

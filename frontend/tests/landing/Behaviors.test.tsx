@@ -125,7 +125,7 @@ describe("StickyCtaBar", () => {
   // La barra arranca `aria-hidden` (oculta), por eso el enlace se consulta
   // también entre elementos ocultos del árbol de accesibilidad.
   const hiddenCta = (): HTMLElement =>
-    screen.getByRole("link", { name: "Probar Simulador Ahora", hidden: true });
+    screen.getByRole("link", { name: "Ir al analizador de fraude", hidden: true });
 
   it("permanece oculta por debajo del umbral de scroll", () => {
     renderInRouter(<StickyCtaBar />);

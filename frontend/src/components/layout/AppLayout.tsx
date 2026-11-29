@@ -14,7 +14,7 @@ export interface AppLayoutProps {
  *
  * El encabezado y el pie son los mismos de la landing (decisión de producto:
  * no se recrea el chrome propio de cada pantalla de Stitch). La barra flotante
- * «Probar Simulador» solo se muestra en la landing (`/`).
+ * «Abrir analizador» solo se muestra en la landing (`/`).
  */
 /**
  * Lleva la vista al ancla (`/articulo#articulo-resultados`) o al inicio de la

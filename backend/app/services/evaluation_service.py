@@ -16,6 +16,7 @@ from app.engines.rules import RURAL_CAP
 from app.schemas.evaluation import (
     BayesianEvidence,
     BayesianReasoning,
+    CapacidadPago,
     EngineReasoning,
     EngineState,
     EngineStatus,
@@ -24,6 +25,7 @@ from app.schemas.evaluation import (
     FusionPart,
     FusionReasoning,
     MlReasoning,
+    NivelCapacidad,
     RulesReasoning,
     Semaforo,
     ShapContribution,
@@ -95,7 +97,7 @@ def build_reasoning(result: HybridResult, verde_max: float, amarillo_max: float)
         amarillo_max=amarillo_max,
         strong_count=result.strong_count,
         semaforo_by_score=by_score,
-        floor_applied=by_score != result.semaforo,
+        floor_applied=by_score != (result.semaforo_fraude or result.semaforo),
         fusion_version=result.fusion_version,
     )
     return EngineReasoning(rules=rules, bayesian=bayesian, ml=ml, fusion=fusion)
@@ -119,10 +121,28 @@ def evaluate_request(request: EvaluationRequest) -> EvaluationResponse:
         round(result.bayesian_probability, 4) if result.bayesian_probability is not None else 0.0
     )
     ml_probability = round(result.ml_probability, 4) if result.ml_probability is not None else 0.0
+    cap = result.capacity
+    if cap is None:  # pragma: no cover - el motor siempre la calcula
+        raise RuntimeError("No se pudo calcular la capacidad de pago.")
 
     return EvaluationResponse(
         risk_score=result.risk_score,
         semaforo=result.semaforo if isinstance(result.semaforo, Semaforo) else Semaforo.VERDE,
+        semaforo_fraude=result.semaforo_fraude or result.semaforo,
+        capacidad_pago=CapacidadPago(
+            nivel=NivelCapacidad(cap.nivel),
+            cuota_estimada=cap.cuota_estimada,
+            carga_financiera=cap.carga_financiera,
+            tasa_mensual=cap.tasa_mensual,
+            monto_maximo_sugerido=cap.monto_maximo_sugerido,
+            plazo_sugerido=cap.plazo_sugerido,
+            edad_fin_credito=cap.edad_fin_credito,
+            edad_excede=cap.edad_excede,
+            mensaje=cap.mensaje,
+        ),
+        inconsistencias_financieras=(
+            result.profile.inconsistencias if result.profile is not None else []
+        ),
         activated_rules=result.rules.activated,
         bayesian_probability=bayesian_probability,
         ml_probability=ml_probability,

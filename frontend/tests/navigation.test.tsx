@@ -18,7 +18,7 @@ describe("Navegación entre rutas", () => {
     // El pie compartido sigue presente y la barra flotante no aparece fuera de /.
     expect(screen.getByText(/Backend status: ok/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Probar Simulador Ahora/i, hidden: true }),
+      screen.queryByRole("link", { name: /Ir al analizador de fraude/i, hidden: true }),
     ).toBeNull();
   });
 
@@ -35,7 +35,7 @@ describe("Navegación entre rutas", () => {
       "page",
     );
     expect(
-      screen.queryByRole("link", { name: /Probar Simulador Ahora/i, hidden: true }),
+      screen.queryByRole("link", { name: /Ir al analizador de fraude/i, hidden: true }),
     ).toBeNull();
   });
 
@@ -45,19 +45,24 @@ describe("Navegación entre rutas", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
+        name: /prestando al campo/i,
       }),
     ).toBeInTheDocument();
   });
 
-  it("el enlace de simulador abre la vista de simulador (contrato 02)", () => {
+  it("/analizador abre el analizador de fraude", () => {
+    renderRoute(["/analizador"]);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Analizador de fraude" }),
+    ).toBeInTheDocument();
+  });
+
+  it("la ruta anterior /simulador redirige al analizador", () => {
     renderRoute(["/simulador"]);
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Simulador de Inferencia Híbrida/i,
-      }),
+      screen.getByRole("heading", { level: 1, name: "Analizador de fraude" }),
     ).toBeInTheDocument();
   });
 });

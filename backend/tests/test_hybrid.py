@@ -163,7 +163,7 @@ def test_fusion_config_loads_weights_and_thresholds() -> None:
     assert config.weight_bayesian == pytest.approx(0.35)
     assert config.weight_ml == pytest.approx(0.40)
     assert config.verde_max == 20
-    assert config.amarillo_max == 65
+    assert config.amarillo_max == 40
     assert (1, Semaforo.AMARILLO) in config.strong_signal_floors
     assert (2, Semaforo.ROJO) in config.strong_signal_floors
 
@@ -187,8 +187,8 @@ def test_score_thresholds_without_strong_signals() -> None:
     config = load_fusion_config()
     assert classify(19.99, config, strong_count=0) is Semaforo.VERDE
     assert classify(20.0, config, strong_count=0) is Semaforo.AMARILLO
-    assert classify(64.99, config, strong_count=0) is Semaforo.AMARILLO
-    assert classify(65.0, config, strong_count=0) is Semaforo.ROJO
+    assert classify(39.99, config, strong_count=0) is Semaforo.AMARILLO
+    assert classify(40.0, config, strong_count=0) is Semaforo.ROJO
 
 
 # ── Degradación (HU-18) ──────────────────────────────────────────────────────

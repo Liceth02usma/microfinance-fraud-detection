@@ -1,5 +1,5 @@
 {
-  "rules_version": "1.0.0",
+  "rules_version": "1.1.0",
   "rules": [
     {
       "id": "R-WEAK-01",
@@ -230,10 +230,58 @@
       "contexto_rural": null
     },
     {
+      "id": "R-FIN-01",
+      "categoria": "financiera",
+      "senal": "ingreso_atipico",
+      "condicion": "SI ingresos_declarados > umbral del tipo de negocio (financial.yaml)",
+      "accion": "sumar_peso",
+      "peso": 0.25,
+      "tope_rural": null,
+      "justificacion": "Ingreso declarado atípico para la actividad: supera lo habitual para este tipo de negocio; pedir soportes de ventas o de cosecha.",
+      "fuente": "Matriz de adquisición de conocimiento; revisión del comité de riesgo",
+      "contexto_rural": null
+    },
+    {
+      "id": "R-FIN-02",
+      "categoria": "financiera",
+      "senal": "negocio_nuevo",
+      "condicion": "SI antiguedad_negocio_meses < 6",
+      "accion": "sumar_peso",
+      "peso": 0.15,
+      "tope_rural": null,
+      "justificacion": "Negocio con menos de 6 meses de operación: poca trayectoria para respaldar el crédito; verificar existencia y actividad real.",
+      "fuente": "Matriz de adquisición de conocimiento; visita al negocio",
+      "contexto_rural": null
+    },
+    {
+      "id": "R-FIN-03",
+      "categoria": "financiera",
+      "senal": "monto_alto_relativo",
+      "condicion": "SI monto_solicitado > 18 meses de ingresos_declarados",
+      "accion": "sumar_peso",
+      "peso": 0.2,
+      "tope_rural": null,
+      "justificacion": "Monto muy alto frente al ingreso declarado: más de 18 meses de ingreso; revisar destino del crédito y coherencia de la solicitud.",
+      "fuente": "Matriz de adquisición de conocimiento; lista de chequeo de analistas",
+      "contexto_rural": null
+    },
+    {
+      "id": "R-FIN-04",
+      "categoria": "financiera",
+      "senal": "monto_fuera_rango",
+      "condicion": "SI monto_solicitado fuera del rango del producto (financial.yaml)",
+      "accion": "sumar_peso",
+      "peso": 0.1,
+      "tope_rural": null,
+      "justificacion": "Monto fuera del rango de la línea de crédito: verificar que el producto elegido corresponda al destino real.",
+      "fuente": "Políticas de crédito de la cooperativa (escenario del enunciado)",
+      "contexto_rural": null
+    },
+    {
       "id": "R-SAFE-01",
       "categoria": "salvaguarda",
       "senal": null,
-      "condicion": "SI tipo_zona == rural Y indicios_fuertes == 0",
+      "condicion": "SI tipo_zona == rural Y indicios_fuertes == 0 Y inconsistencias_financieras == 0",
       "accion": "aplicar_tope_rural",
       "peso": -0.15,
       "tope_rural": null,
@@ -245,7 +293,7 @@
       "id": "R-SAFE-02",
       "categoria": "salvaguarda",
       "senal": null,
-      "condicion": "SI es_estacional == true Y indicios_fuertes == 0",
+      "condicion": "SI es_estacional == true Y indicios_fuertes == 0 Y inconsistencias_financieras == 0",
       "accion": "ajustar_ciclo_amortizacion",
       "peso": -0.05,
       "tope_rural": null,
@@ -257,7 +305,7 @@
       "id": "R-SAFE-03",
       "categoria": "salvaguarda",
       "senal": null,
-      "condicion": "SI tipo_negocio IN (parcela_finca, plaza_mercado_feria) Y indicios_fuertes == 0",
+      "condicion": "SI tipo_negocio IN (parcela_finca, plaza_mercado_feria) Y indicios_fuertes == 0 Y inconsistencias_financieras == 0",
       "accion": "bonificar_confianza_comunitaria",
       "peso": -0.05,
       "tope_rural": null,
@@ -291,14 +339,14 @@
     }
   ],
   "fusion": {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "weights": {
       "rules": 0.25,
       "bayesian": 0.35,
       "ml": 0.4
     },
     "verde_max": 20.0,
-    "amarillo_max": 65.0,
+    "amarillo_max": 40.0,
     "strong_signal_floors": [
       {
         "min_strong": 1,

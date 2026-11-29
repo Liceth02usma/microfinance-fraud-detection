@@ -22,6 +22,7 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
+from app.engines.financial import DERIVED_BINARY, FinancialProfile, profile_from_request
 from app.schemas.evaluation import EvaluationRequest, RuleActivation
 
 # Ruta por defecto: <repo>/knowledge/reglas.yaml (backend/app/engines → 3 niveles arriba)
@@ -29,7 +30,7 @@ DEFAULT_RULES_PATH = Path(__file__).resolve().parents[3] / "knowledge" / "reglas
 DEFAULT_SCHEMA_PATH = Path(__file__).resolve().parents[3] / "knowledge" / "reglas.schema.json"
 
 # Categorías que aportan al subpuntaje (bias tiene peso 0 y es solo auditoría)
-SCORE_CATEGORIES = {"debil", "fuerte", "salvaguarda"}
+SCORE_CATEGORIES = {"debil", "fuerte", "financiera", "salvaguarda"}
 
 # Acción de la salvaguarda R-SAFE-01: tope del subpuntaje de reglas en casos
 # rurales sin indicios fuertes (HU-18 / AGENTS.md).
@@ -170,7 +171,12 @@ class RulesEngine:
         """Lista cruda de reglas cargadas."""
         return list(self._data.get("reglas", []))
 
-    def _condition_holds(self, rule: dict, request: EvaluationRequest) -> bool:
+    def _condition_holds(
+        self,
+        rule: dict,
+        request: EvaluationRequest,
+        profile: FinancialProfile | None = None,
+    ) -> bool:
         """Evalúa la condición de una regla sobre la solicitud.
 
         Las condiciones se derivan de la categoría y la señal de la regla
@@ -186,8 +192,18 @@ class RulesEngine:
                 return False
             return bool(getattr(request, field_name, False))
 
+        if categoria == "financiera" and senal in DERIVED_BINARY:
+            # Inconsistencia calculada de los datos de la solicitud (financial.py)
+            profile = profile or profile_from_request(request)
+            return bool(getattr(profile, senal))
+
         rule_id = rule.get("id", "")
-        strong_count = sum(1 for f in _STRONG_FIELDS if getattr(request, f))
+        # Las salvaguardas protegen al legítimo de las señales débiles; no
+        # aplican si hay indicios fuertes ni inconsistencias financieras.
+        profile = profile or profile_from_request(request)
+        strong_count = sum(1 for f in _STRONG_FIELDS if getattr(request, f)) + len(
+            profile.inconsistencias
+        )
 
         if rule_id == "R-SAFE-01":
             # SI tipo_zona == rural Y indicios_fuertes == 0
@@ -224,8 +240,9 @@ class RulesEngine:
         rural_cap_applies = request.tipo_zona.value == "rural" and strong_count == 0
         weak_score = 0.0
 
+        profile = profile_from_request(request)
         for rule in self.rules:
-            if not self._condition_holds(rule, request):
+            if not self._condition_holds(rule, request, profile):
                 continue
 
             peso = float(rule.get("peso", 0.0))

@@ -249,6 +249,57 @@ export interface components {
       evidence?: components["schemas"]["BayesianEvidence"][];
     };
     /**
+     * CapacidadPago
+     * @description Capacidad de pago: dimensión separada del riesgo de fraude.
+     *
+     *     Un solicitante legítimo puede no tener capacidad de pago; eso lleva a
+     *     ajustar monto o plazo, nunca a una alerta de fraude.
+     */
+    CapacidadPago: {
+      /** @description adecuada | ajustada | insuficiente */
+      nivel: components["schemas"]["NivelCapacidad"];
+      /**
+       * Cuota Estimada
+       * @description Cuota mensual fija estimada (COP)
+       */
+      cuota_estimada: number;
+      /**
+       * Carga Financiera
+       * @description Cuota / ingreso mensual declarado
+       */
+      carga_financiera: number;
+      /**
+       * Tasa Mensual
+       * @description Tasa mensual supuesta del producto
+       */
+      tasa_mensual: number;
+      /**
+       * Monto Maximo Sugerido
+       * @description Monto viable con el plazo actual (solo si la capacidad no alcanza)
+       */
+      monto_maximo_sugerido?: number | null;
+      /**
+       * Plazo Sugerido
+       * @description Plazo estándar con el que la cuota sería viable, si existe
+       */
+      plazo_sugerido?: number | null;
+      /**
+       * Edad Fin Credito
+       * @description Edad del titular al terminar de pagar
+       */
+      edad_fin_credito: number;
+      /**
+       * Edad Excede
+       * @description True si supera la edad máxima de la política
+       */
+      edad_excede: boolean;
+      /**
+       * Mensaje
+       * @description Explicación en lenguaje claro
+       */
+      mensaje: string;
+    };
+    /**
      * DatasetGenerateRequest
      * @description Parámetros de regeneración del dataset sintético.
      */
@@ -572,11 +623,20 @@ export interface components {
     EvaluationResponse: {
       /**
        * Risk Score
-       * @description Puntaje de riesgo 0-100
+       * @description Puntaje de riesgo de fraude 0-100
        */
       risk_score: number;
-      /** @description Clasificación: verde/amarillo/rojo */
+      /** @description Recomendación final: combina el riesgo de fraude y la capacidad de pago (sin capacidad de pago nunca queda en verde) */
       semaforo: components["schemas"]["Semaforo"];
+      /** @description Clasificación solo por riesgo de fraude (umbrales de fusion.yaml) */
+      semaforo_fraude: components["schemas"]["Semaforo"];
+      /** @description Evaluación de capacidad de pago */
+      capacidad_pago: components["schemas"]["CapacidadPago"];
+      /**
+       * Inconsistencias Financieras
+       * @description Inconsistencias calculadas de los datos (ingreso atípico, negocio nuevo…)
+       */
+      inconsistencias_financieras?: string[];
       /**
        * Activated Rules
        * @description Reglas activadas por el motor de reglas
@@ -897,6 +957,12 @@ export interface components {
       /** Contributions */
       contributions?: components["schemas"]["ShapContribution"][];
     };
+    /**
+     * NivelCapacidad
+     * @description Capacidad de pago según la carga financiera (cuota / ingreso).
+     * @enum {string}
+     */
+    NivelCapacidad: "adecuada" | "ajustada" | "insuficiente";
     /**
      * ParityMetrics
      * @description Paridad demográfica y Equalized Odds para una variable protegida (HU-21).

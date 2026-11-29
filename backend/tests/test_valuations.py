@@ -142,3 +142,31 @@ def test_empty_report_pdf(client: TestClient) -> None:
 def test_rich_text_keeps_bold_and_escapes_html() -> None:
     """Los factores conservan las negritas y escapan cualquier otro HTML."""
     assert _rich("<strong>R-1</strong>: a < b") == "<b>R-1</b>: a &lt; b"
+
+
+def test_legacy_record_without_capacity_still_loads(client: TestClient) -> None:
+    """Las valoraciones anteriores a la capacidad de pago siguen abriendo."""
+    import json
+    import sqlite3
+
+    from app.storage.valuations import db_path
+
+    created = client.post("/api/v1/valuations", json=_payload()).json()
+    conn = sqlite3.connect(db_path())
+    raw = json.loads(
+        conn.execute(
+            "SELECT resultado_json FROM valuations WHERE id = ?", (created["id"],)
+        ).fetchone()[0]
+    )
+    raw.pop("capacidad_pago")
+    raw.pop("semaforo_fraude")
+    conn.execute(
+        "UPDATE valuations SET resultado_json = ? WHERE id = ?", (json.dumps(raw), created["id"])
+    )
+    conn.commit()
+    conn.close()
+
+    detail = client.get(f"/api/v1/valuations/{created['id']}").json()
+    assert detail["resultado"]["capacidad_pago"]["nivel"] in ("adecuada", "ajustada")
+    assert detail["resultado"]["semaforo_fraude"] == detail["resultado"]["semaforo"]
+    assert client.get(f"/api/v1/valuations/{created['id']}/pdf").status_code == 200

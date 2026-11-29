@@ -124,6 +124,15 @@ def _rule_by_id(rule_id: str) -> dict:
 ALL_RULE_IDS = [r["id"] for r in load_rules()["reglas"]]
 
 
+# Datos que disparan cada inconsistencia financiera (umbrales en financial.yaml).
+FINANCIAL_ACTIVATING: dict[str, dict[str, object]] = {
+    "R-FIN-01": {"ingresos_declarados": 15_000_000},  # atípico para parcela
+    "R-FIN-02": {"antiguedad_negocio_meses": 2},
+    "R-FIN-03": {"ingresos_declarados": 800_000, "monto_solicitado": 20_000_000},
+    "R-FIN-04": {"producto_credito": "consumo", "monto_solicitado": 20_000_000},
+}
+
+
 def _request_activating(rule_id: str) -> EvaluationRequest:
     """Construye una solicitud que activa la regla dada."""
     rule = _rule_by_id(rule_id)
@@ -131,6 +140,8 @@ def _request_activating(rule_id: str) -> EvaluationRequest:
         return _base_request(**{rule["senal"]: True})
     if rule["categoria"] == "fuerte":
         return _base_request(**{rule["senal"]: True})
+    if rule_id in FINANCIAL_ACTIVATING:
+        return _base_request(**FINANCIAL_ACTIVATING[rule_id])
     if rule_id == "R-SAFE-01":
         return _base_request(tipo_zona="rural")
     if rule_id == "R-SAFE-02":
@@ -150,6 +161,9 @@ def _request_not_activating(rule_id: str) -> EvaluationRequest:
     rule = _rule_by_id(rule_id)
     if rule["categoria"] in ("debil", "fuerte"):
         return _base_request(**{rule["senal"]: False})
+    if rule["categoria"] == "financiera":
+        # La solicitud base es financieramente coherente.
+        return _base_request()
     if rule_id == "R-SAFE-01":
         return _base_request(tipo_zona="urbana")
     if rule_id == "R-SAFE-02":
@@ -195,6 +209,15 @@ def test_clean_request_has_zero_subscore() -> None:
     assert result.subscore == 0.0
     scoring = [a for a in result.activated if a.peso > 0]
     assert scoring == []
+
+
+def test_financial_inconsistency_disables_safeguards() -> None:
+    """Las salvaguardas rurales no descuentan una inconsistencia financiera."""
+    result = evaluate_rules(_base_request(ingresos_declarados=15_000_000))
+    ids = [a.id_regla for a in result.activated]
+    assert "R-FIN-01" in ids
+    assert not any(i.startswith("R-SAFE") for i in ids)
+    assert result.subscore == pytest.approx(0.25)
 
 
 def test_rural_cap_limits_weak_signals_subscore() -> None:

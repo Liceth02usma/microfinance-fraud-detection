@@ -1,0 +1,177 @@
+{
+  "descripcion": "Tablas de probabilidad condicional de la red bayesiana, estimadas por conteo con suavizado de Laplace (alfa = 1) sobre data/train.csv. Regenerar con backend/scripts/estimate_bayes_cpds.py.",
+  "estimado_en": "2026-11-27T00:54:28+00:00",
+  "n_registros": 10500,
+  "zona_prior": {
+    "rural": 0.501,
+    "urbana": 0.499
+  },
+  "fraude_por_zona": {
+    "rural": 0.0314,
+    "urbana": 0.0363
+  },
+  "tipo_negocio_por_zona": {
+    "rural": {
+      "local_fijo": 0.1022,
+      "parcela_finca": 0.5937,
+      "plaza_mercado_feria": 0.2558,
+      "servicios_domicilio": 0.0482
+    },
+    "urbana": {
+      "local_fijo": 0.5173,
+      "parcela_finca": 0.0462,
+      "plaza_mercado_feria": 0.1944,
+      "servicios_domicilio": 0.2422
+    }
+  },
+  "estacional_por_zona": {
+    "rural": 0.5539,
+    "urbana": 0.0002
+  },
+  "debiles": {
+    "sin_historial": {
+      "0|rural": 0.5803,
+      "0|urbana": 0.2993,
+      "1|rural": 0.6446,
+      "1|urbana": 0.3665
+    },
+    "vive_lejos": {
+      "0|rural": 0.8033,
+      "0|urbana": 0.1435,
+      "1|rural": 0.7831,
+      "1|urbana": 0.1466
+    },
+    "sin_fiador": {
+      "0|rural": 0.5166,
+      "0|urbana": 0.3983,
+      "1|rural": 0.5964,
+      "1|urbana": 0.4136
+    },
+    "cedula_otra_region": {
+      "0|rural": 0.272,
+      "0|urbana": 0.2005,
+      "1|rural": 0.2711,
+      "1|urbana": 0.1675
+    },
+    "celular_prepago": {
+      "0|rural": 0.8176,
+      "0|urbana": 0.3741,
+      "1|rural": 0.7831,
+      "1|urbana": 0.3508
+    },
+    "sin_cuenta_bancaria": {
+      "0|rural": 0.7056,
+      "0|urbana": 0.2138,
+      "1|rural": 0.6446,
+      "1|urbana": 0.1623
+    },
+    "factura_manual": {
+      "0|rural": 0.7739,
+      "0|urbana": 0.2476,
+      "1|rural": 0.747,
+      "1|urbana": 0.2513
+    },
+    "fotos_poco_convincentes": {
+      "0|rural": 0.4622,
+      "0|urbana": 0.1833,
+      "1|rural": 0.5482,
+      "1|urbana": 0.267
+    },
+    "sin_referencias_comerciales": {
+      "0|rural": 0.5558,
+      "0|urbana": 0.2462,
+      "1|rural": 0.5241,
+      "1|urbana": 0.2356
+    },
+    "nombre_distinto_recibo": {
+      "0|rural": 0.4642,
+      "0|urbana": 0.2007,
+      "1|rural": 0.5,
+      "1|urbana": 0.2042
+    },
+    "direccion_sin_georreferenciar": {
+      "0|rural": 0.8447,
+      "0|urbana": 0.1194,
+      "1|rural": 0.8012,
+      "1|urbana": 0.1571
+    }
+  },
+  "debiles_con_tipo": {
+    "sin_local_fijo": {
+      "0|rural|local_fijo": 0.3605,
+      "0|rural|parcela_finca": 0.7274,
+      "0|rural|plaza_mercado_feria": 0.7513,
+      "0|rural|servicios_domicilio": 0.3714,
+      "0|urbana|local_fijo": 0.1961,
+      "0|urbana|parcela_finca": 0.2345,
+      "0|urbana|plaza_mercado_feria": 0.1848,
+      "0|urbana|servicios_domicilio": 0.1829,
+      "1|rural|local_fijo": 0.5,
+      "1|rural|parcela_finca": 0.6893,
+      "1|rural|plaza_mercado_feria": 0.5814,
+      "1|rural|servicios_domicilio": 0.25,
+      "1|urbana|local_fijo": 0.211,
+      "1|urbana|parcela_finca": 0.1579,
+      "1|urbana|plaza_mercado_feria": 0.1892,
+      "1|urbana|servicios_domicilio": 0.2188
+    },
+    "negocio_pequeno_monto": {
+      "0|rural|local_fijo": 0.3416,
+      "0|rural|parcela_finca": 0.3394,
+      "0|rural|plaza_mercado_feria": 0.3351,
+      "0|rural|servicios_domicilio": 0.3143,
+      "0|urbana|local_fijo": 0.216,
+      "0|urbana|parcela_finca": 0.1991,
+      "0|urbana|plaza_mercado_feria": 0.2183,
+      "0|urbana|servicios_domicilio": 0.2369,
+      "1|rural|local_fijo": 0.2857,
+      "1|rural|parcela_finca": 0.5049,
+      "1|rural|plaza_mercado_feria": 0.4884,
+      "1|rural|servicios_domicilio": 0.3333,
+      "1|urbana|local_fijo": 0.3486,
+      "1|urbana|parcela_finca": 0.2632,
+      "1|urbana|plaza_mercado_feria": 0.2973,
+      "1|urbana|servicios_domicilio": 0.2812
+    }
+  },
+  "fuertes": {
+    "cedula_alterada": [
+      0.0042,
+      0.2592
+    ],
+    "ingresos_inconsistentes": [
+      0.0056,
+      0.2845
+    ],
+    "factura_falsa": [
+      0.0048,
+      0.2197
+    ],
+    "referencias_falsas": [
+      0.0055,
+      0.2225
+    ],
+    "historial_adverso": [
+      0.0051,
+      0.231
+    ],
+    "negocio_inconsistente": [
+      0.006,
+      0.1887
+    ]
+  },
+  "financieras": {
+    "ingreso_atipico": [
+      0.0002,
+      0.2423
+    ],
+    "negocio_nuevo": [
+      0.034,
+      0.4535
+    ],
+    "monto_alto_relativo": [
+      0.0051,
+      0.0592
+    ]
+  }
+}
