@@ -6,6 +6,8 @@ Arranque en desarrollo:
 
 from __future__ import annotations
 
+import logging
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -13,6 +15,10 @@ from app.api.v1.router import api_router
 from app.core.config import get_settings
 
 settings = get_settings()
+
+# Los motores registran sus fallos (p. ej. el modelo ML que no carga) en vez de
+# ocultarlos: así aparecen en la consola de uvicorn con su causa.
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
 
 app = FastAPI(
     title="CrediConfianza - Detección de Fraude",

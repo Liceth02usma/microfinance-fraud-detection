@@ -197,8 +197,11 @@ def test_score_thresholds_without_strong_signals() -> None:
 def test_degrades_when_ml_missing() -> None:
     """Sin modelo ML: fusión renormalizada y engine_status lo reporta."""
     broken = HybridEngine()
-    # Marcar error previo impide el intento de carga (property ml_model)
+    # Un error previo con el mismo archivo impide reintentar la carga
+    from app.engines.hybrid import ML_MODEL_PATH
+
     broken._ml_error = "modelo no disponible en test"  # noqa: SLF001 — forzar fallo
+    broken._ml_failed_mtime = ML_MODEL_PATH.stat().st_mtime  # noqa: SLF001
     broken._ml_model = None  # noqa: SLF001
 
     result = broken.evaluate(_base_request(cedula_alterada=True))
@@ -243,3 +246,78 @@ def test_explanatory_factors_min_three(engine: HybridEngine) -> None:
     assert len(factors) >= 3
     assert any("Supervisión humana" in f for f in factors)  # supervisión humana presente
     assert not any("HU-" in f for f in factors)  # sin referencias internas
+
+
+def test_shap_failure_keeps_ml_probability(caplog: pytest.LogCaptureFixture) -> None:
+    """Si SHAP falla, el motor ML sigue aportando su probabilidad (y se registra)."""
+    engine = HybridEngine()
+    model = engine.ml_model
+    assert model is not None
+
+    def broken_explain(*_args: object, **_kwargs: object) -> list:
+        raise RuntimeError("SHAP no disponible")
+
+    model.explain = broken_explain  # type: ignore[method-assign]
+    with caplog.at_level("ERROR"):
+        result = engine.evaluate(_base_request())
+    assert result.engines_ok["ml"] is True
+    assert result.ml_probability is not None
+    assert "SHAP falló" in caplog.text
+
+
+def test_ml_prediction_failure_is_logged_and_degrades(caplog: pytest.LogCaptureFixture) -> None:
+    """Si la predicción falla, se fusiona sin ML y el error queda en el log."""
+    engine = HybridEngine()
+    model = engine.ml_model
+    assert model is not None
+
+    def broken_predict(*_args: object, **_kwargs: object) -> list:
+        raise ValueError("columnas faltantes")
+
+    model.predict_proba = broken_predict  # type: ignore[method-assign]
+    with caplog.at_level("ERROR"):
+        result = engine.evaluate(_base_request())
+    assert result.engines_ok["ml"] is False
+    assert "falló al predecir" in caplog.text
+
+
+def test_ml_load_is_retried_when_the_file_changes(
+    tmp_path: object, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Un modelo que no carga se reintenta cuando el archivo se reemplaza."""
+    from pathlib import Path
+
+    import app.engines.hybrid as hybrid_module
+
+    path = Path(str(tmp_path)) / "modelo.joblib"
+    path.write_text("no es un modelo")
+    monkeypatch.setattr(hybrid_module, "ML_MODEL_PATH", path)
+    engine = HybridEngine()
+    with caplog.at_level("ERROR"):
+        assert engine.ml_model is None
+    assert "No se pudo cargar el modelo ML" in caplog.text
+    first_error = engine._ml_error
+    assert first_error is not None
+
+    # Mismo archivo: no se reintenta.
+    assert engine.ml_model is None
+
+    # Archivo reemplazado por el modelo real: se carga sin reiniciar.
+    import os
+    import shutil
+
+    shutil.copy(hybrid_module.MODELS_DIR / "main_gradient_boosting.joblib", path)
+    os.utime(path, (path.stat().st_atime, path.stat().st_mtime + 10))
+    assert engine.ml_model is not None
+
+
+def test_missing_model_file_is_reported(tmp_path: object, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sin archivo de modelo, el motor queda ausente con un mensaje claro."""
+    from pathlib import Path
+
+    import app.engines.hybrid as hybrid_module
+
+    monkeypatch.setattr(hybrid_module, "ML_MODEL_PATH", Path(str(tmp_path)) / "no-existe.joblib")
+    engine = HybridEngine()
+    assert engine.ml_model is None
+    assert engine._ml_error is not None and "no encontrado" in engine._ml_error

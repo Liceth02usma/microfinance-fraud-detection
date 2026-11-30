@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-27T01:07:38+00:00",
+  "generated_at": "2026-11-30T16:42:03+00:00",
   "source": "backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos)",
   "model_version": "1.0.0-gradient-boosting-calibrated",
   "fusion": {
@@ -114,154 +114,242 @@
         "label": "Cédula alterada",
         "kind": "fuerte",
         "lr_rural": 61.7,
-        "lr_urbana": 61.7
+        "lr_urbana": 61.7,
+        "p_fraude_rural": 0.2592,
+        "p_legit_rural": 0.0042,
+        "p_fraude_urbana": 0.2592,
+        "p_legit_urbana": 0.0042
       },
       {
         "signal": "ingresos_inconsistentes",
         "label": "Ingresos inconsistentes",
         "kind": "fuerte",
         "lr_rural": 50.8,
-        "lr_urbana": 50.8
+        "lr_urbana": 50.8,
+        "p_fraude_rural": 0.2845,
+        "p_legit_rural": 0.0056,
+        "p_fraude_urbana": 0.2845,
+        "p_legit_urbana": 0.0056
       },
       {
         "signal": "factura_falsa",
         "label": "Factura falsa",
         "kind": "fuerte",
         "lr_rural": 45.8,
-        "lr_urbana": 45.8
+        "lr_urbana": 45.8,
+        "p_fraude_rural": 0.2197,
+        "p_legit_rural": 0.0048,
+        "p_fraude_urbana": 0.2197,
+        "p_legit_urbana": 0.0048
       },
       {
         "signal": "referencias_falsas",
         "label": "Referencias falsas",
         "kind": "fuerte",
         "lr_rural": 40.5,
-        "lr_urbana": 40.5
+        "lr_urbana": 40.5,
+        "p_fraude_rural": 0.2225,
+        "p_legit_rural": 0.0055,
+        "p_fraude_urbana": 0.2225,
+        "p_legit_urbana": 0.0055
       },
       {
         "signal": "historial_adverso",
         "label": "Historial adverso",
         "kind": "fuerte",
         "lr_rural": 45.3,
-        "lr_urbana": 45.3
+        "lr_urbana": 45.3,
+        "p_fraude_rural": 0.231,
+        "p_legit_rural": 0.0051,
+        "p_fraude_urbana": 0.231,
+        "p_legit_urbana": 0.0051
       },
       {
         "signal": "negocio_inconsistente",
         "label": "Negocio inconsistente",
         "kind": "fuerte",
         "lr_rural": 31.4,
-        "lr_urbana": 31.4
+        "lr_urbana": 31.4,
+        "p_fraude_rural": 0.1887,
+        "p_legit_rural": 0.006,
+        "p_fraude_urbana": 0.1887,
+        "p_legit_urbana": 0.006
       },
       {
         "signal": "ingreso_atipico",
         "label": "Ingreso atípico para la actividad",
         "kind": "financiera",
-        "lr_rural": 1211.5,
-        "lr_urbana": 1211.5
+        "lr_rural": 242.3,
+        "lr_urbana": 242.3,
+        "p_fraude_rural": 0.2423,
+        "p_legit_rural": 0.001,
+        "p_fraude_urbana": 0.2423,
+        "p_legit_urbana": 0.001
       },
       {
         "signal": "negocio_nuevo",
         "label": "Negocio con menos de 6 meses",
         "kind": "financiera",
         "lr_rural": 13.3,
-        "lr_urbana": 13.3
+        "lr_urbana": 13.3,
+        "p_fraude_rural": 0.4535,
+        "p_legit_rural": 0.034,
+        "p_fraude_urbana": 0.4535,
+        "p_legit_urbana": 0.034
       },
       {
         "signal": "monto_alto_relativo",
         "label": "Monto mayor a 18 meses de ingreso",
         "kind": "financiera",
         "lr_rural": 11.6,
-        "lr_urbana": 11.6
+        "lr_urbana": 11.6,
+        "p_fraude_rural": 0.0592,
+        "p_legit_rural": 0.0051,
+        "p_fraude_urbana": 0.0592,
+        "p_legit_urbana": 0.0051
       },
       {
         "signal": "sin_historial",
         "label": "Sin historial crediticio",
         "kind": "debil",
         "lr_rural": 1.11,
-        "lr_urbana": 1.22
+        "lr_urbana": 1.22,
+        "p_fraude_rural": 0.6446,
+        "p_legit_rural": 0.5803,
+        "p_fraude_urbana": 0.3665,
+        "p_legit_urbana": 0.2993
       },
       {
         "signal": "vive_lejos",
         "label": "Vive lejos",
         "kind": "debil",
         "lr_rural": 0.97,
-        "lr_urbana": 1.02
+        "lr_urbana": 1.02,
+        "p_fraude_rural": 0.7831,
+        "p_legit_rural": 0.8033,
+        "p_fraude_urbana": 0.1466,
+        "p_legit_urbana": 0.1435
       },
       {
         "signal": "sin_fiador",
         "label": "Sin fiador",
         "kind": "debil",
         "lr_rural": 1.15,
-        "lr_urbana": 1.04
+        "lr_urbana": 1.04,
+        "p_fraude_rural": 0.5964,
+        "p_legit_rural": 0.5166,
+        "p_fraude_urbana": 0.4136,
+        "p_legit_urbana": 0.3983
       },
       {
         "signal": "cedula_otra_region",
         "label": "Cédula de otra región",
         "kind": "debil",
         "lr_rural": 1.0,
-        "lr_urbana": 0.84
+        "lr_urbana": 0.84,
+        "p_fraude_rural": 0.2711,
+        "p_legit_rural": 0.272,
+        "p_fraude_urbana": 0.1675,
+        "p_legit_urbana": 0.2005
       },
       {
         "signal": "celular_prepago",
         "label": "Celular prepago",
         "kind": "debil",
         "lr_rural": 0.96,
-        "lr_urbana": 0.94
+        "lr_urbana": 0.94,
+        "p_fraude_rural": 0.7831,
+        "p_legit_rural": 0.8176,
+        "p_fraude_urbana": 0.3508,
+        "p_legit_urbana": 0.3741
       },
       {
         "signal": "sin_cuenta_bancaria",
         "label": "Sin cuenta bancaria",
         "kind": "debil",
         "lr_rural": 0.91,
-        "lr_urbana": 0.76
+        "lr_urbana": 0.76,
+        "p_fraude_rural": 0.6446,
+        "p_legit_rural": 0.7056,
+        "p_fraude_urbana": 0.1623,
+        "p_legit_urbana": 0.2138
       },
       {
         "signal": "factura_manual",
         "label": "Factura manual",
         "kind": "debil",
         "lr_rural": 0.97,
-        "lr_urbana": 1.01
+        "lr_urbana": 1.01,
+        "p_fraude_rural": 0.747,
+        "p_legit_rural": 0.7739,
+        "p_fraude_urbana": 0.2513,
+        "p_legit_urbana": 0.2476
       },
       {
         "signal": "fotos_poco_convincentes",
         "label": "Fotos poco convincentes",
         "kind": "debil",
         "lr_rural": 1.19,
-        "lr_urbana": 1.46
+        "lr_urbana": 1.46,
+        "p_fraude_rural": 0.5482,
+        "p_legit_rural": 0.4622,
+        "p_fraude_urbana": 0.267,
+        "p_legit_urbana": 0.1833
       },
       {
         "signal": "sin_referencias_comerciales",
         "label": "Sin referencias comerciales",
         "kind": "debil",
         "lr_rural": 0.94,
-        "lr_urbana": 0.96
+        "lr_urbana": 0.96,
+        "p_fraude_rural": 0.5241,
+        "p_legit_rural": 0.5558,
+        "p_fraude_urbana": 0.2356,
+        "p_legit_urbana": 0.2462
       },
       {
         "signal": "nombre_distinto_recibo",
         "label": "Nombre distinto al del recibo",
         "kind": "debil",
         "lr_rural": 1.08,
-        "lr_urbana": 1.02
+        "lr_urbana": 1.02,
+        "p_fraude_rural": 0.5,
+        "p_legit_rural": 0.4642,
+        "p_fraude_urbana": 0.2042,
+        "p_legit_urbana": 0.2007
       },
       {
         "signal": "direccion_sin_georreferenciar",
         "label": "Dirección sin georreferenciar",
         "kind": "debil",
         "lr_rural": 0.95,
-        "lr_urbana": 1.32
+        "lr_urbana": 1.32,
+        "p_fraude_rural": 0.8012,
+        "p_legit_rural": 0.8447,
+        "p_fraude_urbana": 0.1571,
+        "p_legit_urbana": 0.1194
       },
       {
         "signal": "sin_local_fijo",
         "label": "Sin local fijo",
         "kind": "debil",
         "lr_rural": 0.91,
-        "lr_urbana": 0.97
+        "lr_urbana": 0.97,
+        "p_fraude_rural": 0.5052,
+        "p_legit_rural": 0.5526,
+        "p_fraude_urbana": 0.1942,
+        "p_legit_urbana": 0.1996
       },
       {
         "signal": "negocio_pequeno_monto",
         "label": "Negocio pequeño para el monto",
         "kind": "debil",
         "lr_rural": 1.21,
-        "lr_urbana": 1.37
+        "lr_urbana": 1.37,
+        "p_fraude_rural": 0.4031,
+        "p_legit_rural": 0.3326,
+        "p_fraude_urbana": 0.2976,
+        "p_legit_urbana": 0.2176
       }
     ]
   },

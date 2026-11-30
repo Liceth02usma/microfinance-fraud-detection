@@ -29,20 +29,20 @@ export function ZoneSection({
   return (
     <section
       aria-label={zone.title}
-      className={`relative overflow-hidden rounded-xl border-2 bg-white p-4 shadow-elevation-sm ${styles.border}`}
+      className={`relative overflow-hidden rounded-2xl border bg-surface-container-lowest p-5 shadow-elevation-sm ${styles.border}`}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/30 pb-3">
         <div className="flex items-center gap-2">
           <span
-            className={`flex h-6 w-6 items-center justify-center rounded-md text-xs font-bold ${styles.badge}`}
+            className={`flex h-7 w-7 items-center justify-center rounded-lg text-sm font-bold ${styles.badge}`}
           >
             {zone.letter}
           </span>
-          <h2 className={`text-xs font-bold uppercase tracking-wider ${styles.title}`}>
+          <h2 className={`font-label-lg text-[15px] font-semibold ${styles.title}`}>
             {zone.title}
           </h2>
         </div>
-        <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-metric-data text-[11px] text-slate-500">
+        <span className="rounded-full border border-outline-variant/50 bg-surface px-2.5 py-0.5 font-label-md text-[12px] text-on-surface-variant">
           {zone.meta}
         </span>
       </div>
@@ -100,11 +100,11 @@ export function ZoneConnector({
 
   return (
     <div className="flex items-center justify-center">
-      <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1 font-metric-data text-xs text-slate-600 shadow-elevation-sm">
+      <div className="inline-flex items-center gap-2 rounded-full border border-outline-variant/50 bg-surface-container-lowest px-4 py-1.5 font-label-md text-[13px] text-on-surface-variant shadow-elevation-sm">
         <span className={`font-semibold ${fromStyles.title}`}>{startLabel}</span>
-        <MaterialIcon name={startIcon} className="text-[11px]! text-slate-400" />
+        <MaterialIcon name={startIcon} className="text-[14px]! text-outline" />
         <span>{middleLabel}</span>
-        <MaterialIcon name="arrow_upward" className={`text-[11px]! ${toStyles.title}`} />
+        <MaterialIcon name="arrow_upward" className={`text-[14px]! ${toStyles.title}`} />
       </div>
     </div>
   );

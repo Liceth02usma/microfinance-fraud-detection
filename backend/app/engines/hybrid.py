@@ -14,6 +14,7 @@ Garantías:
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -35,6 +36,8 @@ from app.schemas.evaluation import EvaluationRequest, Semaforo
 FUSION_CONFIG_PATH = Path(__file__).resolve().parents[2] / "app" / "core" / "fusion.yaml"
 MODELS_DIR = Path(__file__).resolve().parents[3] / "models"
 ML_MODEL_PATH = MODELS_DIR / "main_gradient_boosting.joblib"
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -209,20 +212,35 @@ class HybridEngine:
         self.config = config or load_fusion_config()
         self._ml_model: Any | None = None
         self._ml_error: str | None = None
+        # mtime del archivo cuando falló la carga: si el modelo se reemplaza
+        # (p. ej. tras reentrenar), se reintenta sin reiniciar el servidor.
+        self._ml_failed_mtime: float | None = None
 
     @property
     def ml_model(self) -> Any:
         """Carga perezosamente el XGBoost calibrado; None si no está disponible."""
-        if self._ml_model is None and self._ml_error is None:
-            try:
-                from app.engines.ml_model import GradientBoostingModel
+        if self._ml_model is not None:
+            return self._ml_model
+        current_mtime = ML_MODEL_PATH.stat().st_mtime if ML_MODEL_PATH.exists() else None
+        if self._ml_error is not None and current_mtime == self._ml_failed_mtime:
+            return None  # ya falló con este mismo archivo
+        try:
+            from app.engines.ml_model import GradientBoostingModel
 
-                if ML_MODEL_PATH.exists():
-                    self._ml_model = GradientBoostingModel.load(ML_MODEL_PATH)
-                else:
-                    self._ml_error = f"Modelo ML no encontrado en {ML_MODEL_PATH}"
-            except Exception as exc:  # noqa: BLE001 — degradación controlada
-                self._ml_error = f"Modelo ML no cargable: {exc}"
+            if current_mtime is None:
+                self._ml_error = f"Modelo ML no encontrado en {ML_MODEL_PATH}"
+                logger.warning(
+                    "%s. Ejecuta `uv run python scripts/bootstrap.py` en backend/.",
+                    self._ml_error,
+                )
+            else:
+                self._ml_model = GradientBoostingModel.load(ML_MODEL_PATH)
+                self._ml_error = None
+        except Exception as exc:  # noqa: BLE001 — degradación controlada
+            self._ml_error = f"Modelo ML no cargable: {exc}"
+            logger.exception("No se pudo cargar el modelo ML desde %s", ML_MODEL_PATH)
+        if self._ml_model is None:
+            self._ml_failed_mtime = current_mtime
         return self._ml_model
 
     def _evaluate_ml(
@@ -238,13 +256,22 @@ class HybridEngine:
         model = self.ml_model
         if model is None:
             return None, []
+        df = request_to_dataframe(request)
         try:
-            df = request_to_dataframe(request)
             proba = float(model.predict_proba(df)[0])
-            factors = model.explain(df, top_k=6) if explain else []
-            return proba, factors
         except Exception:  # noqa: BLE001 — degradación controlada
+            logger.exception("El modelo ML falló al predecir; se fusiona sin él")
             return None, []
+        if not explain:
+            return proba, []
+        # SHAP es opcional: si falla, se conserva la probabilidad del modelo y
+        # la explicación sale de reglas y red bayesiana.
+        try:
+            factors = model.explain(df, top_k=6)
+        except Exception:  # noqa: BLE001
+            logger.exception("SHAP falló; se usa la probabilidad ML sin su explicación")
+            factors = []
+        return proba, factors
 
     def evaluate(self, request: EvaluationRequest, explain: bool = True) -> HybridResult:
         """Ejecuta reglas, bayesiano y ML, y fusiona el puntaje 0-100 (HU-18).

@@ -1,6 +1,6 @@
 # Reporte de auditoría ética — CrediConfianza
 
-Generado: 2026-11-27T01:07:38+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.1.0`
+Generado: 2026-11-30T16:42:03+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.1.0`
 
 Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos). Split de prueba: 2250 solicitudes (75 fraudes; 1127 rurales).
 

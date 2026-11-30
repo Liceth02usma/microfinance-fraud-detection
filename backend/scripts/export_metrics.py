@@ -121,39 +121,41 @@ def _config_metrics(
     }
 
 
+def _lr_row(
+    name: str, label: str, kind: str, probs: dict[tuple[int, str], float], digits: int
+) -> dict[str, Any]:
+    """Fila de LR por zona con las probabilidades que usa la inferencia.
+
+    Se aplica el mismo recorte `_smooth` que la red (mínimo 0,001), para que
+    el LR reportado sea el que realmente mueve la probabilidad. `p_*` permite
+    calcular también el LR de la señal ausente: (1 − p_fraude) / (1 − p_legit).
+    """
+    sm = {key: bayesian._smooth(v) for key, v in probs.items()}
+    return {
+        "signal": name,
+        "label": label,
+        "kind": kind,
+        "lr_rural": _r(sm[(1, "rural")] / sm[(0, "rural")], digits),
+        "lr_urbana": _r(sm[(1, "urbana")] / sm[(0, "urbana")], digits),
+        "p_fraude_rural": _r(sm[(1, "rural")]),
+        "p_legit_rural": _r(sm[(0, "rural")]),
+        "p_fraude_urbana": _r(sm[(1, "urbana")]),
+        "p_legit_urbana": _r(sm[(0, "urbana")]),
+    }
+
+
 def _likelihood_ratios() -> list[dict[str, Any]]:
     """LR = P(señal | fraude, zona) / P(señal | no fraude, zona), de las CPDs reales."""
     rows: list[dict[str, Any]] = []
     for name, (p_no, p_si) in bayesian.STRONG_CPDS.items():
-        rows.append(
-            {
-                "signal": name,
-                "label": STRONG_LABELS[name],
-                "kind": "fuerte",
-                "lr_rural": _r(p_si / p_no, 1),
-                "lr_urbana": _r(p_si / p_no, 1),
-            }
-        )
+        probs = {(f, z): (p_si if f else p_no) for f in (0, 1) for z in ("rural", "urbana")}
+        rows.append(_lr_row(name, STRONG_LABELS[name], "fuerte", probs, 1))
     for name, (p_no, p_si) in bayesian.FINANCIAL_CPDS.items():
-        rows.append(
-            {
-                "signal": name,
-                "label": FINANCIAL_LABELS[name],
-                "kind": "financiera",
-                "lr_rural": _r(p_si / p_no, 1),
-                "lr_urbana": _r(p_si / p_no, 1),
-            }
-        )
+        probs = {(f, z): (p_si if f else p_no) for f in (0, 1) for z in ("rural", "urbana")}
+        rows.append(_lr_row(name, FINANCIAL_LABELS[name], "financiera", probs, 1))
     for name, table in bayesian.WEAK_CPDS.items():
-        rows.append(
-            {
-                "signal": name,
-                "label": WEAK_LABELS[name],
-                "kind": "debil",
-                "lr_rural": _r(table[(1, "rural")] / table[(0, "rural")], 2),
-                "lr_urbana": _r(table[(1, "urbana")] / table[(0, "urbana")], 2),
-            }
-        )
+        probs = {(f, z): table[(f, z)] for f in (0, 1) for z in ("rural", "urbana")}
+        rows.append(_lr_row(name, WEAK_LABELS[name], "debil", probs, 2))
     return rows
 
 

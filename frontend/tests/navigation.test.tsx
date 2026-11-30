@@ -9,7 +9,7 @@ describe("Navegación entre rutas", () => {
     fireEvent.click(screen.getByRole("link", { name: "Arquitectura" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /Mapa Interactivo de Arquitectura/i }),
+      screen.getByRole("heading", { level: 1, name: /Cómo está construido el analizador/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Arquitectura" })).toHaveAttribute(
       "aria-current",
