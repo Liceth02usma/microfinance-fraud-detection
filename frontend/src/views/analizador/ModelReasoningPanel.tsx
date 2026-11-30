@@ -439,6 +439,13 @@ function FusionView({ result, fusion }: Props) {
               <strong>{result.semaforo}</strong> (piso de seguridad).
             </p>
           ) : null}
+          {f.ceiling_applied ? (
+            <p className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-900">
+              Por puntaje el caso sería <strong>{f.semaforo_by_score}</strong>, pero sin indicios
+              fuertes y con una sola inconsistencia financiera la evidencia no alcanza para rojo:
+              queda en <strong>amarillo</strong> para revisión del analista (techo de evidencia).
+            </p>
+          ) : null}
         </>
       ) : null}
     </section>

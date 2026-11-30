@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-11-30T16:42:03+00:00",
+  "generated_at": "2026-11-30T20:31:49+00:00",
   "source": "backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos)",
   "model_version": "1.0.0-gradient-boosting-calibrated",
   "fusion": {
-    "version": "1.1.0",
+    "version": "1.2.0",
     "weights": {
       "rules": 0.25,
       "bayesian": 0.35,
@@ -486,7 +486,7 @@
     {
       "name": "Solo XGBoost calibrado",
       "description": "Probabilidad >= 0,5.",
-      "auc": 0.9861,
+      "auc": 0.9863,
       "precision": 0.8182,
       "recall": 0.72,
       "f1": 0.766,
@@ -501,17 +501,17 @@
     {
       "name": "Sistema híbrido (reglas + bayes + ML)",
       "description": "Semáforo rojo según umbrales y pisos de fusion.yaml.",
-      "auc": 0.9834,
-      "precision": 0.8594,
-      "recall": 0.7333,
-      "f1": 0.7914,
+      "auc": 0.9832,
+      "precision": 0.8571,
+      "recall": 0.72,
+      "f1": 0.7826,
       "fpr": 0.0041,
       "fpr_rural": 0.0046,
       "fpr_urbana": 0.0037,
       "false_positives_rural": 5,
       "false_positives_urbana": 4,
       "fpr_gap": 0.0009,
-      "alert_rate": 0.0284
+      "alert_rate": 0.028
     }
   ],
   "headline": {
@@ -532,11 +532,11 @@
     },
     "amarillo": {
       "rural": 39,
-      "urbana": 42
+      "urbana": 43
     },
     "rojo": {
       "rural": 32,
-      "urbana": 32
+      "urbana": 31
     }
   },
   "capacity": {
@@ -551,12 +551,12 @@
     "global_metrics": {
       "n_samples": 2250,
       "fraud_rate": 0.03333333333333333,
-      "auc": 0.9833716475095786,
-      "f1": 0.79136690647482,
-      "precision": 0.859375,
-      "recall": 0.7333333333333333,
-      "accuracy": 0.9871111111111112,
-      "alert_rate": 0.028444444444444446
+      "auc": 0.983209195402299,
+      "f1": 0.782608695652174,
+      "precision": 0.8571428571428571,
+      "recall": 0.72,
+      "accuracy": 0.9866666666666667,
+      "alert_rate": 0.028
     },
     "fpr_by_group": [
       {
@@ -580,7 +580,7 @@
         "fpr": 0.003693444136657433,
         "fpr_ci_low": 0.0014371940348834296,
         "fpr_ci_high": 0.0094582299165001,
-        "selection_rate": 0.028495102404274265,
+        "selection_rate": 0.027604630454140695,
         "sample_size_warning": false
       },
       {
@@ -604,7 +604,7 @@
         "fpr": 0.0019120458891013384,
         "fpr_ci_low": 0.0005244976655143728,
         "fpr_ci_high": 0.006944819610539462,
-        "selection_rate": 0.03211009174311927,
+        "selection_rate": 0.031192660550458717,
         "sample_size_warning": false
       },
       {
@@ -664,29 +664,29 @@
         "fpr": 0.00482315112540193,
         "fpr_ci_low": 0.0022122816276676765,
         "fpr_ci_high": 0.01048291942990245,
-        "selection_rate": 0.028793774319066146,
+        "selection_rate": 0.02801556420233463,
         "sample_size_warning": false
       }
     ],
     "parity": [
       {
         "attribute": "tipo_zona",
-        "demographic_parity_difference": 0.00010113612210922371,
-        "equalized_odds_difference": 0.07142857142857151,
+        "demographic_parity_difference": 0.0007893358280243457,
+        "equalized_odds_difference": 0.09642857142857142,
         "selection_rates": {
           "rural": 0.02839396628216504,
-          "urbana": 0.028495102404274265
+          "urbana": 0.027604630454140695
         },
         "fpr_ratio_max_min": 1.2396978021978022,
         "within_parity_band": true
       },
       {
         "attribute": "genero",
-        "demographic_parity_difference": 0.007719847840680243,
-        "equalized_odds_difference": 0.75,
+        "demographic_parity_difference": 0.006802416648019692,
+        "equalized_odds_difference": 0.7272727272727273,
         "selection_rates": {
           "femenino": 0.025022341376228777,
-          "masculino": 0.03211009174311927,
+          "masculino": 0.031192660550458717,
           "otro": 0.024390243902439025
         },
         "fpr_ratio_max_min": 12.756097560975611,
@@ -698,7 +698,7 @@
         "equalized_odds_difference": 0.19047619047619047,
         "selection_rates": {
           "campesino": 0.02577319587628866,
-          "ninguno": 0.028793774319066146,
+          "ninguno": 0.02801556420233463,
           "indigena": 0.051470588235294115,
           "afrodescendiente": 0.020242914979757085
         },

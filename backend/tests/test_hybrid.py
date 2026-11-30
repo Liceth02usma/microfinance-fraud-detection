@@ -191,6 +191,84 @@ def test_score_thresholds_without_strong_signals() -> None:
     assert classify(40.0, config, strong_count=0) is Semaforo.ROJO
 
 
+# ── Revisión QA PR #51: una sola inconsistencia financiera jamás rojo ───────
+
+# Cada caso activa exactamente UNA inconsistencia financiera, sin indicios fuertes.
+SINGLE_INCONSISTENCY_CASES: dict[str, dict[str, object]] = {
+    "ingreso_atipico_maximo": {"ingresos_declarados": 100_000_000},
+    "ingreso_atipico_buen_ano": {"ingresos_declarados": 30_000_000},
+    "negocio_nuevo": {"antiguedad_negocio_meses": 0},
+    "monto_alto_relativo": {
+        "producto_credito": "vivienda",
+        "monto_solicitado": 30_000_000,
+        "ingresos_declarados": 1_500_000,
+        "plazo_meses": 36,
+    },
+    "monto_fuera_rango": {
+        "producto_credito": "consumo",
+        "monto_solicitado": 9_000_000,
+        "ingresos_declarados": 3_000_000,
+        "plazo_meses": 36,
+    },
+}
+
+
+@pytest.mark.parametrize("with_weak", [False, True], ids=["sin_debiles", "13_debiles"])
+@pytest.mark.parametrize(
+    "tipo_negocio", ["parcela_finca", "plaza_mercado_feria", "servicios_domicilio", "local_fijo"]
+)
+@pytest.mark.parametrize("zona", ["rural", "urbana"])
+@pytest.mark.parametrize("case", list(SINGLE_INCONSISTENCY_CASES))
+def test_single_financial_inconsistency_never_rojo(
+    engine: HybridEngine, case: str, zona: str, tipo_negocio: str, with_weak: bool
+) -> None:
+    """Propiedad: 1 inconsistencia financiera y 0 indicios fuertes ⇒ nunca rojo.
+
+    Protege al productor rural legítimo con un buen año de cosecha (ingreso
+    alto para la actividad), aunque además tenga las 13 señales débiles.
+    """
+    overrides: dict[str, object] = {"tipo_zona": zona, "tipo_negocio": tipo_negocio}
+    overrides.update(SINGLE_INCONSISTENCY_CASES[case])
+    if with_weak:
+        overrides.update({name: True for name in WEAK_SIGNALS})
+    result = engine.evaluate(_base_request(**overrides), explain=False)
+    assert result.profile is not None
+    assert len(result.profile.inconsistencias) == 1, result.profile.inconsistencias
+    assert result.strong_count == 0
+    assert result.semaforo_fraude is not Semaforo.ROJO, (case, result.risk_score)
+    assert result.semaforo is not Semaforo.ROJO
+
+
+def test_ceiling_is_reported_when_it_lowers_the_semaforo(engine: HybridEngine) -> None:
+    """Si el techo baja el semáforo, queda registrado para el analista."""
+    result = engine.evaluate(
+        _base_request(ingresos_declarados=100_000_000, tipo_zona="urbana"), explain=False
+    )
+    assert result.semaforo_by_score is Semaforo.ROJO
+    assert result.semaforo_fraude is Semaforo.AMARILLO
+    assert result.ceiling_applied is True
+    assert any("Techo de evidencia" in note for note in result.notes)
+
+
+def test_ceiling_config_loaded_from_yaml() -> None:
+    """El techo vive en fusion.yaml: ≤ 1 inconsistencia sin indicios fuertes → amarillo."""
+    config = load_fusion_config()
+    assert config.financial_evidence_ceiling == (1, Semaforo.AMARILLO)
+
+
+def test_ceiling_only_applies_without_strong_signals_and_single_inconsistency() -> None:
+    """Dos inconsistencias que se confirman, o un indicio fuerte, sí permiten rojo."""
+    config = load_fusion_config()
+    assert classify(60.0, config, strong_count=0, financial_count=1) is Semaforo.AMARILLO
+    assert classify(60.0, config, strong_count=0, financial_count=0) is Semaforo.AMARILLO
+    assert classify(60.0, config, strong_count=0, financial_count=2) is Semaforo.ROJO
+    assert classify(60.0, config, strong_count=1, financial_count=1) is Semaforo.ROJO
+    # Sin información de inconsistencias (None) solo mandan umbrales y pisos.
+    assert classify(60.0, config, strong_count=0) is Semaforo.ROJO
+    # El techo nunca sube el semáforo.
+    assert classify(10.0, config, strong_count=0, financial_count=1) is Semaforo.VERDE
+
+
 # ── Degradación (HU-18) ──────────────────────────────────────────────────────
 
 

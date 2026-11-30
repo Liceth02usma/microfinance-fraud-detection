@@ -97,7 +97,9 @@ def build_reasoning(result: HybridResult, verde_max: float, amarillo_max: float)
         amarillo_max=amarillo_max,
         strong_count=result.strong_count,
         semaforo_by_score=by_score,
-        floor_applied=by_score != (result.semaforo_fraude or result.semaforo),
+        floor_applied=by_score != (result.semaforo_fraude or result.semaforo)
+        and not result.ceiling_applied,
+        ceiling_applied=result.ceiling_applied,
         fusion_version=result.fusion_version,
     )
     return EngineReasoning(rules=rules, bayesian=bayesian, ml=ml, fusion=fusion)

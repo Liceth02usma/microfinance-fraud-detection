@@ -87,7 +87,7 @@ const CASOS: Record<"rural_legitimo" | "urbano_fraude" | "ambiguo", FormState> =
  */
 const LIMITS = {
   monto: { min: 1_000_000, max: 35_000_000 },
-  ingresos: { min: 1, max: 20_000_000 },
+  ingresos: { min: 100_000, max: 20_000_000 }, // backend: 100 000 – 100 000 000
   plazo: { min: 6, max: 36 },
   edad: { min: 18, max: 72 },
   antiguedad: { min: 0, max: 720 },

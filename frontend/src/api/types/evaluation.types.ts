@@ -483,7 +483,7 @@ export interface components {
       plazo_meses: number;
       /**
        * Ingresos Declarados
-       * @description Ingresos declarados en COP
+       * @description Ingreso mensual declarado en COP (100 000 a 100 000 000)
        */
       ingresos_declarados: number;
       /**
@@ -746,6 +746,12 @@ export interface components {
        * @description ¿Un piso por indicios fuertes elevó el semáforo?
        */
       floor_applied: boolean;
+      /**
+       * Ceiling Applied
+       * @description ¿El techo de evidencia financiera bajó el semáforo? (sin indicios fuertes y con a lo sumo una inconsistencia financiera no hay rojo)
+       * @default false
+       */
+      ceiling_applied: boolean;
       /** Fusion Version */
       fusion_version: string;
     };
@@ -1178,6 +1184,9 @@ export interface components {
     /**
      * ValuationCreate
      * @description Datos que envía la interfaz para guardar una valoración.
+     *
+     *     Los textos se recortan **antes** de validar longitudes: la API es la
+     *     frontera de confianza y un motivo de puros espacios no es un motivo.
      */
     ValuationCreate: {
       /**

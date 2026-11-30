@@ -15,6 +15,7 @@ Garantías:
 from __future__ import annotations
 
 import logging
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -53,6 +54,10 @@ class FusionConfig:
     strong_signal_floors: list[tuple[int, Semaforo]] = field(
         default_factory=lambda: [(1, Semaforo.AMARILLO), (2, Semaforo.ROJO)]
     )
+    # Techo sin indicios fuertes: con 0 indicios fuertes y a lo sumo
+    # `max_inconsistencies` inconsistencias financieras, el semáforo no supera
+    # `semaforo` (una sola inconsistencia no basta para rojo). None = sin techo.
+    financial_evidence_ceiling: tuple[int, Semaforo] | None = (1, Semaforo.AMARILLO)
     renormalize_weights: bool = True
     min_engines_required: int = 1
     version: str = "0.0.0"
@@ -77,6 +82,8 @@ class HybridResult:
     # Desglose prior × razones de verosimilitud de la red (None si no se pidió)
     bayesian_explanation: dict[str, Any] | None = None
     semaforo_by_score: Semaforo | None = None
+    # True si el techo de evidencia financiera bajó el semáforo por puntaje
+    ceiling_applied: bool = False
     engines_ok: dict[str, bool] = field(default_factory=dict)
     missing_engines: list[str] = field(default_factory=list)
     fusion_version: str = "0.0.0"
@@ -122,6 +129,15 @@ def load_fusion_config(path: Path | None = None) -> FusionConfig:
             continue
     if not floors:
         floors = [(1, Semaforo.AMARILLO), (2, Semaforo.ROJO)]
+    ceiling: tuple[int, Semaforo] | None = (1, Semaforo.AMARILLO)
+    ceiling_raw = thresholds.get("financial_evidence_ceiling", {})
+    if ceiling_raw is None:
+        ceiling = None  # desactivado explícitamente en el YAML
+    elif ceiling_raw:
+        ceiling = (
+            int(ceiling_raw.get("max_inconsistencies", 1)),
+            Semaforo(str(ceiling_raw.get("semaforo", "amarillo"))),
+        )
     return FusionConfig(
         weight_rules=float(weights.get("rules", 0.25)),
         weight_bayesian=float(weights.get("bayesian", 0.35)),
@@ -129,6 +145,7 @@ def load_fusion_config(path: Path | None = None) -> FusionConfig:
         verde_max=float(thresholds.get("verde_max", 20)),
         amarillo_max=float(thresholds.get("amarillo_max", 65)),
         strong_signal_floors=floors,
+        financial_evidence_ceiling=ceiling,
         renormalize_weights=bool(degradation.get("renormalize_weights", True)),
         min_engines_required=int(degradation.get("min_engines_required", 1)),
         version=str(data.get("version", "0.0.0")),
@@ -139,11 +156,16 @@ def classify(
     score: float,
     config: FusionConfig,
     strong_count: int = 0,
+    financial_count: int | None = None,
 ) -> Semaforo:
-    """Convierte el puntaje 0-100 en semáforo según umbrales + pisos (HU-19).
+    """Convierte el puntaje 0-100 en semáforo según umbrales, techo y pisos (HU-19).
 
-    `strong_count` activa los `strong_signal_floors`: un indicio fuerte nunca
-    queda verde y dos o más siempre escalan al comité de riesgo.
+    - `financial_count` (nº de inconsistencias financieras) activa el
+      `financial_evidence_ceiling`: sin indicios fuertes y con a lo sumo una
+      inconsistencia, el semáforo no pasa de amarillo. Con `None` no se aplica
+      (clasificación solo por puntaje).
+    - `strong_count` activa los `strong_signal_floors`: un indicio fuerte nunca
+      queda verde y dos o más siempre escalan al comité de riesgo.
     """
     if score < config.verde_max:
         semaforo = Semaforo.VERDE
@@ -151,8 +173,16 @@ def classify(
         semaforo = Semaforo.AMARILLO
     else:
         semaforo = Semaforo.ROJO
+    order = _ORDER
+    # Techo: una sola inconsistencia financiera sin indicios fuertes no es
+    # evidencia suficiente para rojo (PR #51). No interfiere con los pisos,
+    # que solo actúan con strong_count ≥ 1.
+    ceiling = config.financial_evidence_ceiling
+    if ceiling is not None and financial_count is not None and strong_count == 0:
+        max_inconsistencies, cap = ceiling
+        if financial_count <= max_inconsistencies and order.index(semaforo) > order.index(cap):
+            semaforo = cap
     # Pisos: se eleva (nunca se degrada) el semáforo por indicios fuertes.
-    order = [Semaforo.VERDE, Semaforo.AMARILLO, Semaforo.ROJO]
     for min_strong, floor in config.strong_signal_floors:
         if strong_count >= min_strong and order.index(floor) > order.index(semaforo):
             semaforo = floor
@@ -262,6 +292,11 @@ class HybridEngine:
         except Exception:  # noqa: BLE001 — degradación controlada
             logger.exception("El modelo ML falló al predecir; se fusiona sin él")
             return None, []
+        if not math.isfinite(proba):
+            # Una probabilidad NaN/inf contaminaría la fusión: se descarta y se
+            # deja constancia en el log (revisión QA PR #51).
+            logger.error("El modelo ML devolvió una probabilidad no finita (%s)", proba)
+            return None, []
         if not explain:
             return proba, []
         # SHAP es opcional: si falla, se conserva la probabilidad del modelo y
@@ -344,12 +379,22 @@ class HybridEngine:
             )
             if getattr(request, f)
         )
-        semaforo_fraude = classify(risk_score, self.config, strong_count=strong_count)
+        profile = profile_from_request(request)
+        financial_count = len(profile.inconsistencias)
+        semaforo_fraude = classify(
+            risk_score, self.config, strong_count=strong_count, financial_count=financial_count
+        )
         semaforo_by_score = classify(risk_score, self.config, strong_count=0)
+        ceiling_applied = _ORDER.index(semaforo_fraude) < _ORDER.index(semaforo_by_score)
+        if ceiling_applied:
+            notes.append(
+                "Techo de evidencia aplicado: sin indicios fuertes y con "
+                f"{financial_count} inconsistencia(s) financiera(s), el semáforo "
+                f"queda en {semaforo_fraude.value} en lugar de {semaforo_by_score.value}."
+            )
 
         # 5) Capacidad de pago (dimensión aparte) y recomendación final
         capacity = capacity_from_request(request)
-        profile = profile_from_request(request)
         semaforo = combine_with_capacity(semaforo_fraude, capacity)
 
         missing = [name for name, ok in engines_ok.items() if not ok]
@@ -368,6 +413,7 @@ class HybridEngine:
             strong_count=strong_count,
             bayesian_explanation=bayesian_explanation,
             semaforo_by_score=semaforo_by_score,
+            ceiling_applied=ceiling_applied,
             engines_ok=engines_ok,
             missing_engines=missing,
             fusion_version=self.config.version,

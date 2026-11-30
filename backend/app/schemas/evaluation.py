@@ -10,6 +10,14 @@ from enum import Enum
 
 from pydantic import BaseModel, Field
 
+# Límites de política para el ingreso mensual declarado (COP). Sin tope, un
+# valor como `1e400` (infinito) hacía fallar el ML en silencio y la fusión se
+# calculaba solo con reglas y red bayesiana; un ingreso casi nulo producía
+# cargas financieras absurdas. El máximo deja margen sobre el mayor ingreso del
+# dataset sintético (≈ 42,6 M) y el mínimo cubre ingresos rurales bajos.
+INGRESO_MIN = 100_000
+INGRESO_MAX = 100_000_000
+
 
 class TipoZona(str, Enum):
     """Tipo de zona del solicitante."""
@@ -86,9 +94,17 @@ class EvaluationRequest(BaseModel):
     pertenencia_etnica: PertenenciaEtnica = Field(..., description="Pertenencia étnica")
     producto_credito: ProductoCredito = Field(..., description="Producto de crédito")
     tipo_negocio: TipoNegocio = Field(..., description="Tipo de negocio")
-    monto_solicitado: float = Field(..., ge=1_000_000, le=35_000_000, description="Monto en COP")
+    monto_solicitado: float = Field(
+        ..., ge=1_000_000, le=35_000_000, allow_inf_nan=False, description="Monto en COP"
+    )
     plazo_meses: int = Field(..., ge=6, le=36, description="Plazo en meses")
-    ingresos_declarados: float = Field(..., gt=0, description="Ingresos declarados en COP")
+    ingresos_declarados: float = Field(
+        ...,
+        ge=INGRESO_MIN,
+        le=INGRESO_MAX,
+        allow_inf_nan=False,
+        description="Ingreso mensual declarado en COP (100 000 a 100 000 000)",
+    )
     edad_solicitante: int = Field(..., ge=18, le=72, description="Edad del titular")
     es_estacional: bool = Field(..., description="¿Negocio estacional?")
     antiguedad_negocio_meses: int = Field(
@@ -219,6 +235,13 @@ class FusionReasoning(BaseModel):
     strong_count: int = Field(..., ge=0)
     semaforo_by_score: Semaforo = Field(..., description="Semáforo solo por umbrales")
     floor_applied: bool = Field(..., description="¿Un piso por indicios fuertes elevó el semáforo?")
+    ceiling_applied: bool = Field(
+        False,
+        description=(
+            "¿El techo de evidencia financiera bajó el semáforo? (sin indicios fuertes "
+            "y con a lo sumo una inconsistencia financiera no hay rojo)"
+        ),
+    )
     fusion_version: str
 
 

@@ -1,6 +1,6 @@
 # Reporte de auditoría ética — CrediConfianza
 
-Generado: 2026-11-30T16:42:03+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.1.0`
+Generado: 2026-11-30T20:31:49+00:00 · Modelo: `1.0.0-gradient-boosting-calibrated` · Fusión: `1.2.0`
 
 Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos). Split de prueba: 2250 solicitudes (75 fraudes; 1127 rurales).
 
@@ -13,7 +13,7 @@ Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos
 | Solo red bayesiana | 0.955 | 0.857 | 0.640 | 0.733 | 0.46 % | 0.28 % |
 | Regresión logística (línea base ML) | 0.981 | 0.452 | 0.947 | 0.612 | 4.49 % | 3.42 % |
 | Solo XGBoost calibrado | 0.986 | 0.818 | 0.720 | 0.766 | 0.92 % | 0.18 % |
-| Sistema híbrido (reglas + bayes + ML) | 0.983 | 0.859 | 0.733 | 0.791 | 0.46 % | 0.37 % |
+| Sistema híbrido (reglas + bayes + ML) | 0.983 | 0.857 | 0.720 | 0.783 | 0.46 % | 0.37 % |
 
 ## Solicitantes legítimos enviados a revisión
 
@@ -38,8 +38,8 @@ Fuente: backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos
 
 | Variable | Diferencia de paridad demográfica | Diferencia de Equalized Odds |
 |---|---|---|
-| tipo_zona | 0.0001 | 0.0714 |
-| genero | 0.0077 | 0.7500 |
+| tipo_zona | 0.0008 | 0.0964 |
+| genero | 0.0068 | 0.7273 |
 | pertenencia_etnica | 0.0312 | 0.1905 |
 
 ## Sugerencia de umbral

@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.evaluation import EvaluationRequest, EvaluationResponse, Semaforo
 
@@ -33,7 +33,13 @@ RECOMMENDED_DECISION: dict[Semaforo, AnalystDecision] = {
 
 
 class ValuationCreate(BaseModel):
-    """Datos que envía la interfaz para guardar una valoración."""
+    """Datos que envía la interfaz para guardar una valoración.
+
+    Los textos se recortan **antes** de validar longitudes: la API es la
+    frontera de confianza y un motivo de puros espacios no es un motivo.
+    """
+
+    model_config = ConfigDict(str_strip_whitespace=True)
 
     cliente_nombre: str = Field(..., min_length=2, max_length=120, description="Nombre del cliente")
     cliente_documento: str = Field(

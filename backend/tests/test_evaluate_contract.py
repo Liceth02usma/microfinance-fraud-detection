@@ -5,12 +5,19 @@ Valida esquema válido/inválido, campos de respuesta, rangos y OpenAPI.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.core.versions import active_model_version
-from app.schemas.evaluation import EvaluationRequest, EvaluationResponse
+from app.schemas.evaluation import (
+    INGRESO_MAX,
+    INGRESO_MIN,
+    EvaluationRequest,
+    EvaluationResponse,
+)
 
 
 def _valid_request_payload() -> dict:
@@ -189,3 +196,45 @@ def test_docs_endpoint_available(client: TestClient) -> None:
     """Swagger UI disponible en /docs."""
     response = client.get("/docs")
     assert response.status_code == 200
+
+
+# ── Revisión QA PR #51: ingreso declarado acotado y finito ───────────────────
+
+
+@pytest.mark.parametrize("raw_value", ["Infinity", "-Infinity", "NaN", "1e400"])
+def test_non_finite_income_returns_422(client: TestClient, raw_value: str) -> None:
+    """`inf`, `nan` y `1e400` (que JSON convierte en infinito) se rechazan con 422.
+
+    Antes apagaban el ML en silencio y la fusión se hacía sin él.
+    """
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = 0  # marcador que se reemplaza por el literal crudo
+    body = json.dumps(payload).replace(
+        '"ingresos_declarados": 0', f'"ingresos_declarados": {raw_value}'
+    )
+    response = client.post(
+        "/api/v1/evaluate", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "ingreso",
+    [0.01, INGRESO_MIN - 1, INGRESO_MAX + 1, 1e15],
+    ids=["centavo", "bajo", "alto", "1e15"],
+)
+def test_out_of_range_income_returns_422(client: TestClient, ingreso: float) -> None:
+    """Ingresos fuera del rango de política (100 000 – 100 000 000 COP) → 422."""
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = ingreso
+    assert client.post("/api/v1/evaluate", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("ingreso", [INGRESO_MIN, INGRESO_MAX])
+def test_income_bounds_are_inclusive(client: TestClient, ingreso: float) -> None:
+    """Los extremos del rango sí se aceptan y el ML participa en la fusión."""
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = ingreso
+    response = client.post("/api/v1/evaluate", json=payload)
+    assert response.status_code == 200
+    assert response.json()["engine_status"]["ml"] == "ok"

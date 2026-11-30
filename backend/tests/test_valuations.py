@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -89,6 +90,41 @@ def test_motivo_is_required(client: TestClient) -> None:
     payload = _payload()
     payload["motivo"] = "corto"
     assert client.post("/api/v1/valuations", json=payload).status_code == 422
+
+
+def test_motivo_of_spaces_is_rejected(client: TestClient) -> None:
+    """PR #51: un motivo relleno de espacios no cumple el mínimo (se recorta antes)."""
+    payload = _payload()
+    payload["motivo"] = "          x"
+    assert client.post("/api/v1/valuations", json=payload).status_code == 422
+
+
+def test_blank_cliente_nombre_is_rejected(client: TestClient) -> None:
+    """PR #51: un nombre de cliente en blanco no se guarda como cadena vacía."""
+    payload = _payload()
+    payload["cliente_nombre"] = "  "
+    assert client.post("/api/v1/valuations", json=payload).status_code == 422
+
+
+def test_valuation_text_fields_are_stored_trimmed(client: TestClient) -> None:
+    """Los espacios sobrantes se recortan y el valor válido se guarda limpio."""
+    payload = _payload()
+    payload["motivo"] = "   Arraigo comunitario verificado en visita.   "
+    payload["analista"] = "  Analista de prueba  "
+    body = client.post("/api/v1/valuations", json=payload).json()
+    assert body["motivo"] == "Arraigo comunitario verificado en visita."
+    assert body["analista"] == "Analista de prueba"
+
+
+def test_valuation_with_infinite_income_returns_422(client: TestClient) -> None:
+    """PR #51: `1e400` como ingreso daba 500; ahora es un 422 de validación."""
+    body = json.dumps(_payload()).replace(
+        '"ingresos_declarados": 1500000', '"ingresos_declarados": 1e400'
+    )
+    response = client.post(
+        "/api/v1/valuations", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
 
 
 def test_list_search_and_detail(client: TestClient) -> None:
