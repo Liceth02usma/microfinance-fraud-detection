@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { MaterialIcon } from "../../../components/MaterialIcon";
 import { useDisclosure } from "../../../hooks/useDisclosure";
 import { articleSections } from "../data/content";
@@ -38,36 +38,6 @@ export function SiteHeader(): JSX.Element {
   const mobileMenu = useDisclosure();
   const activeId = useActiveSection(SECTION_IDS);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const isLanding = pathname === "/";
-
-  const handleButtonClick = (): void => {
-    if (!isLanding) {
-      desktopMenu.close();
-      navigate("/#visor-articulo");
-    } else {
-      desktopMenu.toggle();
-    }
-  };
-
-  const handleSectionClick = (event: React.MouseEvent<HTMLAnchorElement>, anchor: string): void => {
-    desktopMenu.close();
-    mobileMenu.close();
-
-    if (!isLanding) {
-      event.preventDefault();
-      navigate(`/#${anchor}`);
-    } else {
-      const target = document.getElementById(anchor);
-      if (target) {
-        event.preventDefault();
-        if (typeof target.scrollIntoView === "function") {
-          target.scrollIntoView({ behavior: "smooth" });
-        }
-        window.history.pushState(null, "", `#${anchor}`);
-      }
-    }
-  };
 
   return (
     <>
@@ -108,15 +78,10 @@ export function SiteHeader(): JSX.Element {
               );
             })}
 
-            <div
-              className="relative"
-              ref={desktopMenu.containerRef}
-              onMouseEnter={desktopMenu.open}
-              onMouseLeave={desktopMenu.close}
-            >
+            <div className="relative" ref={desktopMenu.containerRef}>
               <button
                 type="button"
-                onClick={handleButtonClick}
+                onClick={desktopMenu.toggle}
                 aria-expanded={desktopMenu.isOpen}
                 aria-controls="article-dropdown"
                 className={`inline-flex items-center gap-1.5 ${navLinkClasses(pathname === ARTICLE_PATH)}`}

@@ -6,9 +6,6 @@ import { server } from "../src/mocks/server";
 import { resetKnowledgeCache } from "../src/hooks/useKnowledge";
 import { resetScenario } from "../src/mocks/scenarios";
 
-// JSDOM no implementa scrollIntoView
-window.HTMLElement.prototype.scrollIntoView = vi.fn();
-
 // Intercepta TODA petición de red con los escenarios de `src/mocks/`
 // (T23): las pruebas usan los mismos casos de referencia HU-27 que el
 // modo desarrollo con `VITE_USE_MOCKS=true`.
