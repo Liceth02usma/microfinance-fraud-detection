@@ -1,0 +1,72 @@
+# Configuración de la fusión híbrida de motores (HU-18) y umbrales (HU-19).
+# La fórmula y los pesos viven aquí, no en el código (AGENTS.md).
+
+version: "1.2.0"
+
+# ── Pesos de fusión (HU-18) ──────────────────────────────────────────────────
+# Estrategia elegida: promedio ponderado lineal sobre las salidas normalizadas
+# de los tres motores. Comparada contra una regresión logística sobre las
+# salidas (ver bitácora), se eligió el promedio ponderado por:
+#   - interpretabilidad para el analista (pesos auditables y estables),
+#   - robustez con 3 motores (la regresión sobre 3 salidas con 3.5% de
+#     positivos tiende a sobreajustar el umbral en el fold de validación),
+#   - HU-18 exige que la fórmula sea legible en el reporte de gobierno.
+fusion:
+  strategy: weighted_average
+  weights:
+    rules: 0.25      # subpuntaje de reglas 0-1 (motor simbólico)
+    bayesian: 0.35   # P(fraude | evidencia) de la red bayesiana
+    ml: 0.40         # probabilidad calibrada del XGBoost (HU-15)
+
+# ── Umbrales del semáforo (HU-19) ────────────────────────────────────────────
+# Calibrados en data/val.csv (nunca en test, para no sesgar las métricas):
+#   - los casos con solo señales débiles (incluida la rural legítima con
+#     muchas señales, < 1 punto) quedan por debajo de 20 → verde y jamás
+#     llegan a rojo (HU-18),
+#   - 1+ indicios fuertes activan el piso `strong_signal_floors` → amarillo,
+#   - 2+ indicios fuertes, o inconsistencias financieras que la red y el ML
+#     confirman (ingreso atípico + negocio nuevo…), superan 40 → rojo;
+#     una sola inconsistencia sin indicios fuertes queda topada en amarillo
+#     (`financial_evidence_ceiling`).
+# Estos umbrales clasifican SOLO el riesgo de fraude. La capacidad de pago
+# (app/core/financial.yaml) se combina después: sin capacidad, un verde pasa
+# a amarillo; nunca a rojo.
+# Nota: el cambio de umbral queda registrado con fecha/persona/motivo en la
+# bitácora y obliga a recomputar las métricas de equidad (HU-19, HU-21).
+thresholds:
+  verde_max: 20       # score < 20 → verde (aprobar con criterio del analista)
+  amarillo_max: 40    # 20 ≤ score < 40 → amarillo; ≥ 40 → rojo
+  # Pisos independientes del puntaje: un indicio fuerte nunca queda verde y
+  # dos o más siempre escalan al comité (criterio del comité de riesgo).
+  strong_signal_floors:
+    - min_strong: 1
+      semaforo: amarillo
+    - min_strong: 2
+      semaforo: rojo
+  # Techo simétrico a los pisos: sin indicios fuertes, el rojo exige que al
+  # menos DOS inconsistencias financieras se confirmen entre sí (p. ej. ingreso
+  # atípico + negocio nuevo). Una sola inconsistencia (típicamente un ingreso
+  # alto) queda como máximo en amarillo: un productor rural legítimo con un buen
+  # año de cosecha no puede quedar en rojo por eso (supuesto ético, PR #51).
+  financial_evidence_ceiling:
+    max_inconsistencies: 1   # 0 indicios fuertes y ≤ 1 inconsistencia financiera…
+    semaforo: amarillo       # …→ el semáforo no pasa de amarillo
+  # Registro de cambios (HU-19): agregar una fila por cada cambio.
+  changelog:
+    - date: "2026-11-23"
+      person: "equipo-desarrollo"
+      reason: "Umbrales iniciales: verde_max=20, amarillo_max=65 y pisos por indicios fuertes (1→amarillo, 2→rojo); garantiza que la señal débil aislada jamás llegue a rojo (HU-18)."
+    - date: "2026-11-26"
+      person: "equipo-desarrollo"
+      reason: "Rediseño financiero (dataset con inconsistencias de ingreso, antigüedad y monto; fraude sin indicio fuerte en parte de los casos). Recalibrado en data/val.csv: amarillo_max 65→40 sube F1 de 0,83 a 0,88 con FPR 0,23 %; verde_max se mantiene en 20. La señal débil aislada sigue sin llegar a rojo."
+    - date: "2026-11-30"
+      person: "equipo-desarrollo"
+      reason: "Revisión QA del PR #51: un ingreso atípico solo (0 indicios fuertes) llegaba a rojo (score ≈ 55-75), también en productores rurales. Se agrega financial_evidence_ceiling (0 indicios fuertes y ≤ 1 inconsistencia financiera → máximo amarillo) y se limita el ingreso declarado a 100 000 – 100 000 000 COP en el DTO. Métricas de equidad recomputadas."
+
+# ── Degradación gracefully (HU-18) ───────────────────────────────────────────
+# Si un motor falla o no tiene datos, la fusión renormaliza los pesos entre
+# los disponibles y reporta engine_status = "missing" para el faltante.
+degradation:
+  renormalize_weights: true
+  # Si todos los motores fallan, se responde 503 con mensaje amigable.
+  min_engines_required: 1

@@ -1,0 +1,47 @@
+# Parámetros financieros del analizador (capacidad de pago e inconsistencias).
+# Son supuestos de política de crédito: viven aquí, no en el código, para que
+# el comité los pueda auditar y ajustar. Cualquier cambio obliga a regenerar
+# el dataset, reentrenar el modelo y recalcular las métricas
+# (`uv run python scripts/bootstrap.py`).
+
+version: "1.0.0"
+
+# ── Tasa de interés mensual por producto (supuesto del prototipo) ────────────
+# Referencias aproximadas del sector cooperativo colombiano. La cuota se
+# calcula con amortización francesa (cuota fija).
+tasa_mensual:
+  consumo: 0.019
+  microempresa: 0.025
+  agropecuario: 0.014
+  vivienda: 0.011
+
+# ── Capacidad de pago (dimensión separada del fraude) ───────────────────────
+# Carga financiera = cuota estimada / ingreso mensual declarado.
+capacidad:
+  carga_adecuada_max: 0.30     # ≤ 30 %: adecuada
+  carga_ajustada_max: 0.45     # 30–45 %: ajustada; > 45 %: insuficiente
+  # Carga objetivo para sugerir un monto viable cuando la capacidad no alcanza.
+  carga_objetivo: 0.40
+  # Edad máxima del titular al terminar de pagar (el DTO admite hasta 72 años
+  # y 36 meses, así que con 70 la política sí puede activarse).
+  edad_maxima_fin_credito: 70
+
+# ── Inconsistencias financieras (evidencia de posible fraude) ───────────────
+inconsistencias:
+  # Ingreso mensual por encima del cual el ingreso es atípico para la
+  # actividad (percentil > 99,5 de los legítimos en el dataset sintético).
+  ingreso_atipico_por_negocio:
+    parcela_finca: 9000000
+    plaza_mercado_feria: 9000000
+    servicios_domicilio: 10000000
+    local_fijo: 12000000
+  # Negocio "nuevo": menos meses de operación que este umbral.
+  negocio_nuevo_meses: 6
+  # Monto "alto relativo": supera este número de meses de ingreso declarado.
+  monto_meses_ingreso_max: 18
+  # Rango de monto por producto (fuera de él la solicitud es inusual).
+  monto_por_producto:
+    consumo: [1000000, 8000000]
+    microempresa: [1000000, 18000000]
+    agropecuario: [1000000, 25000000]
+    vivienda: [3000000, 35000000]

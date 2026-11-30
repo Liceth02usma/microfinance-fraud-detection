@@ -32,14 +32,17 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from xgboost import XGBClassifier
 
 from app.data.schema import STRONG_INDICATORS, WEAK_SIGNALS
+from app.engines.financial import DERIVED_BINARY, DERIVED_NUMERIC, add_financial_features
 
-# Variables continuas y discretas financieras
+# Variables continuas financieras: las declaradas y las derivadas (cuota,
+# carga financiera y meses de ingreso que representa el monto).
 NUMERIC_FEATURES: list[str] = [
     "monto_solicitado",
     "plazo_meses",
     "ingresos_declarados",
     "antiguedad_negocio_meses",
     "edad_solicitante",
+    *DERIVED_NUMERIC,
 ]
 
 # Variables categóricas transaccionales y de actividad
@@ -48,8 +51,27 @@ CATEGORICAL_FEATURES: list[str] = [
     "tipo_negocio",
 ]
 
-# Variables binarias operativas, señales débiles e indicios fuertes
-BINARY_FEATURES: list[str] = ["es_estacional"] + WEAK_SIGNALS + STRONG_INDICATORS
+# Variables binarias operativas, señales débiles, indicios fuertes e
+# inconsistencias financieras derivadas (ingreso atípico, negocio nuevo…).
+BINARY_FEATURES: list[str] = ["es_estacional"] + WEAK_SIGNALS + STRONG_INDICATORS + DERIVED_BINARY
+
+
+def with_financial_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Agrega las variables financieras derivadas si aún no están en el DataFrame."""
+    if all(col in df.columns for col in DERIVED_NUMERIC + DERIVED_BINARY):
+        return df
+    base = [
+        "monto_solicitado",
+        "plazo_meses",
+        "ingresos_declarados",
+        "producto_credito",
+        "tipo_negocio",
+        "antiguedad_negocio_meses",
+    ]
+    if any(col not in df.columns for col in base):
+        return df  # extract_features reporta las columnas faltantes
+    return add_financial_features(df)
+
 
 # Columnas protegidas y de identificación excluidas del entrenamiento (HU-04)
 EXCLUDED_FEATURES: list[str] = [
@@ -119,6 +141,7 @@ class BaselineLogisticModel:
     def extract_features(self, df: pd.DataFrame) -> pd.DataFrame:
         """Filtra y valida que las columnas de entrada contengan las variables requeridas."""
         required = NUMERIC_FEATURES + CATEGORICAL_FEATURES + BINARY_FEATURES
+        df = with_financial_features(df)
         missing = [col for col in required if col not in df.columns]
         if missing:
             raise ValueError(f"Faltan columnas requeridas para el modelo ML: {missing}")
@@ -249,6 +272,7 @@ class GradientBoostingModel:
     def extract_features(self, df: pd.DataFrame) -> pd.DataFrame:
         """Filtra y valida que las columnas de entrada contengan las variables requeridas."""
         required = NUMERIC_FEATURES + CATEGORICAL_FEATURES + BINARY_FEATURES
+        df = with_financial_features(df)
         missing = [col for col in required if col not in df.columns]
         if missing:
             raise ValueError(f"Faltan columnas requeridas para el modelo ML: {missing}")
@@ -296,8 +320,11 @@ class GradientBoostingModel:
             raise RuntimeError("El modelo debe ser entrenado antes de generar explicaciones.")
         from app.engines.explainer import ShapExplainer
 
-        if isinstance(applicant, pd.DataFrame):
-            applicant = applicant.iloc[0]
+        if isinstance(applicant, dict):
+            applicant = pd.DataFrame([applicant])
+        elif isinstance(applicant, pd.Series):
+            applicant = pd.DataFrame([applicant.to_dict()])
+        applicant = with_financial_features(applicant).iloc[0]
 
         explainer = ShapExplainer(self.uncalibrated_pipeline)
         return explainer.explain_instance(applicant, top_k=top_k)

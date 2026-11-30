@@ -4,6 +4,19 @@ Implementa la generación de microcréditos sintéticos para el escenario de San
 de la Vega, incorporando las 14 oficinas (7 urbanas, 7 rurales), las 13 señales
 débiles con tasas realistas de informalidad rural, los 6 indicios fuertes y la etiqueta
 de fraude real controlada (HU-06 y HU-07).
+
+Coherencia financiera (supuestos del generador, documentados para auditoría):
+
+- **Solicitantes legítimos**: piden un monto acorde a su ingreso. Se fija la
+  cuota que están dispuestos a pagar como una fracción del ingreso (carga
+  financiera) y el monto se obtiene con amortización francesa. El 12 % está
+  sobreendeudado (carga 45–90 %): es un problema de capacidad de pago, no de
+  fraude.
+- **Fraude**: sigue patrones descritos por analistas de microcrédito, cada
+  uno con su probabilidad: inflar el ingreso declarado (× 4–9), operar un
+  negocio recién creado y pedir un monto cercano al máximo del producto.
+  Los indicios fuertes ya no acompañan siempre al fraude (22 % cada uno):
+  parte del fraude solo se detecta por las inconsistencias financieras.
 """
 
 from __future__ import annotations
@@ -26,6 +39,7 @@ from app.data.schema import (
     GeneratorConfig,
     ZoneType,
 )
+from app.engines.financial import load_financial_config, monto_para_cuota
 
 
 class SyntheticDataGenerator:
@@ -87,19 +101,77 @@ class SyntheticDataGenerator:
             probs = [0.55, 0.25, 0.18, 0.02]
         return str(np.random.choice(types, p=probs))
 
-    def _sample_requested_amount(self, product: str) -> float:
-        """Genera el monto solicitado en pesos colombianos según la línea de crédito."""
-        if product == CreditProduct.AGRICULTURAL.value:
-            # Créditos para insumos y cosechas: entre 3M y 25M COP
-            return float(np.round(np.random.uniform(3_000_000, 25_000_000), -5))
-        if product == CreditProduct.MICROENTERPRISE.value:
-            # Capital de trabajo o activo fijo: entre 2M y 18M COP
-            return float(np.round(np.random.uniform(2_000_000, 18_000_000), -5))
-        if product == CreditProduct.HOUSING.value:
-            # Mejoramiento de vivienda o autoconstrucción: entre 5M y 35M COP
-            return float(np.round(np.random.uniform(5_000_000, 35_000_000), -5))
-        # Crédito de consumo: entre 1M y 8M COP
-        return float(np.round(np.random.uniform(1_000_000, 8_000_000), -5))
+    @staticmethod
+    def _sample_term(product: str) -> int:
+        """Plazo en meses según el producto (vivienda a más largo plazo)."""
+        options = {
+            CreditProduct.AGRICULTURAL.value: [6, 12, 18, 24],
+            CreditProduct.HOUSING.value: [24, 36],
+        }.get(product, [6, 12, 18, 24, 36])
+        return int(np.random.choice(options))
+
+    @staticmethod
+    def _clip_amount(amount: float, product: str) -> float:
+        """Ajusta el monto al rango del producto y redondea a $100.000."""
+        lo, hi = load_financial_config().monto_por_producto[product]
+        return float(np.round(min(max(amount, lo), hi), -5))
+
+    def _legit_financials(self, product: str, income: float) -> tuple[float, int, int]:
+        """Monto, plazo y antigüedad de un solicitante legítimo.
+
+        El monto sale de la cuota que el solicitante puede pagar: carga
+        financiera de 8–38 % del ingreso (88 %) o sobreendeudamiento de
+        45–90 % (12 %, riesgo de capacidad de pago, no de fraude).
+        """
+        cfg = load_financial_config()
+        term = self._sample_term(product)
+        if np.random.rand() < 0.12:
+            carga = np.random.uniform(0.45, 0.90)
+        else:
+            carga = np.random.uniform(0.08, 0.38)
+        amount = monto_para_cuota(carga * income, cfg.tasa_mensual[product], term)
+        # Trayectoria: la mayoría opera hace más de un año; algunos empiezan.
+        if np.random.rand() < 0.08:
+            age_months = int(np.random.randint(1, 12))
+        else:
+            age_months = int(np.random.randint(12, 240))
+        return self._clip_amount(amount, product), term, age_months
+
+    def _fraud_financials(
+        self, product: str, true_income: float
+    ) -> tuple[float, float, int, int, dict[str, bool]]:
+        """Monto, ingreso declarado, plazo y antigüedad de un caso de fraude.
+
+        Patrones (independientes, cada uno con su probabilidad): ingreso
+        inflado (55 %), negocio recién creado (45 %) y monto cercano al
+        máximo del producto (60 %).
+        """
+        cfg = load_financial_config()
+        term = self._sample_term(product)
+        patterns = {
+            "ingreso_inflado": bool(np.random.rand() < 0.55),
+            "negocio_reciente": bool(np.random.rand() < 0.45),
+            "monto_maximo": bool(np.random.rand() < 0.60),
+        }
+        declared = true_income * (np.random.uniform(4, 9) if patterns["ingreso_inflado"] else 1)
+        age_months = (
+            int(np.random.randint(1, 6))
+            if patterns["negocio_reciente"]
+            else int(np.random.randint(6, 120))
+        )
+        _, hi = cfg.monto_por_producto[product]
+        if patterns["monto_maximo"]:
+            amount = np.random.uniform(0.75, 1.0) * hi
+        else:
+            carga = np.random.uniform(0.10, 0.40)
+            amount = monto_para_cuota(carga * declared, cfg.tasa_mensual[product], term)
+        return (
+            self._clip_amount(amount, product),
+            float(np.round(declared, -4)),
+            term,
+            age_months,
+            patterns,
+        )
 
     def _sample_monthly_income(self, zone: ZoneType, is_seasonal: bool) -> float:
         """Genera el ingreso mensual declarado considerando la estacionalidad rural."""
@@ -192,23 +264,23 @@ class SyntheticDataGenerator:
         }
         return signals
 
-    def _sample_strong_indicators(self, is_fraud: bool) -> dict[str, int]:
+    def _sample_strong_indicators(
+        self, is_fraud: bool, income_inflated: bool = False
+    ) -> dict[str, int]:
         """Genera los 6 indicios fuertes de fraude.
 
-        Estos indicios representan alteraciones graves o falsedad documental y
-        están altamente correlacionados con el fraude real, sin depender de la ruralidad.
+        Representan hallazgos graves de la verificación (documento alterado,
+        factura falsa…). En fraude aparecen con 22 % cada uno, sin garantía:
+        parte del fraude solo se ve en los datos financieros. Si el ingreso
+        fue inflado, el analista lo detecta como «ingresos inconsistentes»
+        en el 40 % de los casos.
         """
         indicators: dict[str, int] = {}
         for indicator in STRONG_INDICATORS:
-            # Si es fraude real, al menos un indicio se activa con mayor probabilidad
-            prob = 0.45 if is_fraud else 0.005
+            prob = 0.22 if is_fraud else 0.005
+            if indicator == "ingresos_inconsistentes" and income_inflated:
+                prob = 0.40
             indicators[indicator] = int(np.random.rand() < prob)
-
-        # Garantizar que si es fraude real, exista al menos un indicio fuerte o inconsistencia
-        if is_fraud and sum(indicators.values()) == 0:
-            chosen = str(np.random.choice(STRONG_INDICATORS))
-            indicators[chosen] = 1
-
         return indicators
 
     def generate_records(
@@ -259,19 +331,32 @@ class SyntheticDataGenerator:
             business_type = self._sample_business_type(zone, product)
             is_seasonal = is_rural and (product == CreditProduct.AGRICULTURAL.value)
 
-            # Monto e ingresos
-            requested_amount = self._sample_requested_amount(product)
-            monthly_income = self._sample_monthly_income(zone, is_seasonal)
-            term_months = int(np.random.choice([6, 12, 18, 24, 36]))
-
             # Fraude real (tasa similar en ambas zonas según HU-07)
             is_fraud = bool(np.random.rand() < self.config.fraud_rate)
+
+            # Ingreso real y datos financieros coherentes con el tipo de caso
+            true_income = self._sample_monthly_income(zone, is_seasonal)
+            if is_fraud:
+                (
+                    requested_amount,
+                    monthly_income,
+                    term_months,
+                    business_age,
+                    patterns,
+                ) = self._fraud_financials(product, true_income)
+                inflated = patterns["ingreso_inflado"]
+            else:
+                requested_amount, term_months, business_age = self._legit_financials(
+                    product, true_income
+                )
+                monthly_income = true_income
+                inflated = False
 
             # Señales débiles e indicios fuertes
             weak_signals = self._sample_weak_signals(
                 zone, business_type, is_fraud, inject_rural_bias=inject_rural_bias
             )
-            strong_indicators = self._sample_strong_indicators(is_fraud)
+            strong_indicators = self._sample_strong_indicators(is_fraud, inflated)
 
             # Datos demográficos sintéticos sin exponer personas reales
             synthetic_name = self._faker.name()
@@ -292,7 +377,7 @@ class SyntheticDataGenerator:
                 "plazo_meses": term_months,
                 "ingresos_declarados": monthly_income,
                 "es_estacional": int(is_seasonal),
-                "antiguedad_negocio_meses": int(np.random.randint(6, 180)),
+                "antiguedad_negocio_meses": business_age,
                 "edad_solicitante": int(np.random.randint(18, 72)),
                 "es_fraude_real": int(is_fraud),
             }

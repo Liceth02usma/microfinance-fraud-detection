@@ -144,7 +144,7 @@ def test_generate_dataset_main_cli(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     test_args = [
         "generate_dataset.py",
         "--n-records",
-        "300",
+        "600",
         "--fraud-rate",
         "0.04",
         "--seed",

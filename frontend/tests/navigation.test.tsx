@@ -9,7 +9,7 @@ describe("Navegación entre rutas", () => {
     fireEvent.click(screen.getByRole("link", { name: "Arquitectura" }));
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /Mapa Interactivo de Arquitectura/i }),
+      screen.getByRole("heading", { level: 1, name: /Cómo está construido el analizador/i }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Arquitectura" })).toHaveAttribute(
       "aria-current",
@@ -18,7 +18,7 @@ describe("Navegación entre rutas", () => {
     // El pie compartido sigue presente y la barra flotante no aparece fuera de /.
     expect(screen.getByText(/Backend status: ok/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: /Probar Simulador Ahora/i, hidden: true }),
+      screen.queryByRole("link", { name: /Ir al analizador de fraude/i, hidden: true }),
     ).toBeNull();
   });
 
@@ -35,7 +35,7 @@ describe("Navegación entre rutas", () => {
       "page",
     );
     expect(
-      screen.queryByRole("link", { name: /Probar Simulador Ahora/i, hidden: true }),
+      screen.queryByRole("link", { name: /Ir al analizador de fraude/i, hidden: true }),
     ).toBeNull();
   });
 
@@ -45,75 +45,24 @@ describe("Navegación entre rutas", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
+        name: /prestando al campo/i,
       }),
     ).toBeInTheDocument();
   });
 
-  it("el enlace de simulador abre la vista de simulador (contrato 02)", () => {
-    renderRoute(["/simulador"]);
+  it("/analizador abre el analizador de fraude", () => {
+    renderRoute(["/analizador"]);
 
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Simulador de Inferencia Híbrida/i,
-      }),
+      screen.getByRole("heading", { level: 1, name: "Analizador de fraude" }),
     ).toBeInTheDocument();
   });
 
-  it("permite regresar a la landing al hacer clic en el logo de CrediConfianza desde /simulador", () => {
+  it("la ruta anterior /simulador redirige al analizador", () => {
     renderRoute(["/simulador"]);
 
-    const logo = screen.getByRole("link", { name: /CrediConfianza Finanzas Responsables/i });
-    fireEvent.click(logo);
-
     expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("redirige al visor del artículo al presionar el botón de Artículo Científico desde /simulador", () => {
-    renderRoute(["/simulador"]);
-
-    const articleButton = screen.getByRole("button", { name: /Artículo Científico/i });
-    fireEvent.click(articleButton);
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", {
-        level: 2,
-        name: /Arquitectura Híbrida Explicable para la Detección de Fraude/i,
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it("redirige a una sección del artículo al seleccionarla en el desplegable desde /simulador", () => {
-    renderRoute(["/simulador"]);
-
-    // Abrir menú por hover/mouseEnter
-    const menuContainer = screen.getByRole("button", {
-      name: /Artículo Científico/i,
-    }).parentElement;
-    if (menuContainer) {
-      fireEvent.mouseEnter(menuContainer);
-    }
-
-    const sectionLink = screen.getByRole("link", { name: /01\. Resumen/i });
-    fireEvent.click(sectionLink);
-
-    expect(
-      screen.getByRole("heading", {
-        level: 1,
-        name: /Detección de Fraude en Microcrédito Rural/i,
-      }),
+      screen.getByRole("heading", { level: 1, name: "Analizador de fraude" }),
     ).toBeInTheDocument();
   });
 });

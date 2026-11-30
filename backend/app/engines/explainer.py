@@ -14,6 +14,9 @@ import shap
 from sklearn.pipeline import Pipeline
 from xgboost import XGBClassifier
 
+from app.data.schema import STRONG_INDICATORS, WEAK_SIGNALS
+from app.engines.financial import DERIVED_BINARY
+
 # Catálogo de explicaciones legibles con contexto rural y financiero de CrediConfianza
 FEATURE_EXPLANATIONS: dict[str, dict[str, Any]] = {
     # Señales Débiles (Informalidad / Contexto Rural)
@@ -187,6 +190,45 @@ FEATURE_EXPLANATIONS: dict[str, dict[str, Any]] = {
         "description": "Horizonte temporal solicitado para la cancelación de cuotas.",
         "is_rural_context": False,
     },
+    # Variables financieras derivadas (app/engines/financial.py)
+    "cuota_estimada": {
+        "title": "Cuota mensual estimada",
+        "description": "Cuota fija calculada con la tasa del producto y el plazo solicitado.",
+        "is_rural_context": False,
+    },
+    "carga_financiera": {
+        "title": "Carga financiera (cuota / ingreso)",
+        "description": "Proporción del ingreso declarado que se iría en la cuota.",
+        "is_rural_context": False,
+    },
+    "monto_meses_ingreso": {
+        "title": "Monto frente al ingreso",
+        "description": "Cuántos meses de ingreso declarado representa el monto solicitado.",
+        "is_rural_context": False,
+    },
+    "ingreso_atipico": {
+        "title": "Ingreso atípico para la actividad",
+        "description": (
+            "El ingreso declarado supera lo habitual para este tipo de negocio; "
+            "verificar soportes de ventas o cosecha."
+        ),
+        "is_rural_context": False,
+    },
+    "negocio_nuevo": {
+        "title": "Negocio con menos de 6 meses",
+        "description": "Poca trayectoria operativa para respaldar el crédito solicitado.",
+        "is_rural_context": False,
+    },
+    "monto_alto_relativo": {
+        "title": "Monto muy alto frente al ingreso",
+        "description": "El monto supera 18 meses de ingreso declarado.",
+        "is_rural_context": False,
+    },
+    "monto_fuera_rango": {
+        "title": "Monto fuera del rango del producto",
+        "description": "El monto no corresponde a la línea de crédito solicitada.",
+        "is_rural_context": False,
+    },
     "es_estacional": {
         "title": "Estacionalidad por ciclos de cosecha",
         "description": (
@@ -195,6 +237,33 @@ FEATURE_EXPLANATIONS: dict[str, dict[str, Any]] = {
         "is_rural_context": True,
     },
 }
+
+
+_MONEY_FEATURES = {"monto_solicitado", "ingresos_declarados", "cuota_estimada"}
+_BINARY_FEATURES = {"es_estacional", *WEAK_SIGNALS, *STRONG_INDICATORS, *DERIVED_BINARY}
+
+
+def _money(value: float) -> str:
+    return "$ " + f"{value:,.0f}".replace(",", ".")
+
+
+def describe_value(feature: str, value: Any) -> str | None:
+    """Valor real de la variable en lenguaje claro (None si no aplica)."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if feature in _MONEY_FEATURES:
+        return _money(number)
+    if feature == "carga_financiera":
+        return f"{number * 100:.0f} % del ingreso"
+    if feature == "monto_meses_ingreso":
+        return f"{number:.1f} meses de ingreso"
+    if feature in ("plazo_meses", "antiguedad_negocio_meses"):
+        return f"{number:.0f} meses"
+    if feature == "edad_solicitante":
+        return f"{number:.0f} años"
+    return None
 
 
 class ShapExplainer:
@@ -267,6 +336,7 @@ class ShapExplainer:
         feature_names = self._get_feature_names()
         contributions: list[dict[str, Any]] = []
 
+        raw_row = row_df.iloc[0]
         for name, value, shap_val in zip(feature_names, x_trans[0], sv, strict=False):
             base_key = self._map_feature_to_base(name)
             meta = FEATURE_EXPLANATIONS.get(
@@ -277,14 +347,24 @@ class ShapExplainer:
                     "is_rural_context": False,
                 },
             )
+            description = str(meta["description"])
+            is_rural = bool(meta["is_rural_context"])
+            actual = raw_row.get(base_key) if base_key in raw_row.index else None
+            shown = describe_value(base_key, actual)
+            if shown is not None:
+                description = f"{shown}. {description}"
+            elif base_key in _BINARY_FEATURES and actual is not None and not bool(actual):
+                # Señal binaria ausente: lo que pesa es que NO está presente.
+                description = "No se observó en esta solicitud."
+                is_rural = False
 
             contributions.append(
                 {
                     "feature": base_key,
                     "feature_name": name,
                     "title": meta["title"],
-                    "description": meta["description"],
-                    "is_rural_context": meta["is_rural_context"],
+                    "description": description,
+                    "is_rural_context": is_rural,
                     "raw_value": float(value),
                     "shap_value": round(float(shap_val), 4),
                     "impact": "aumenta_riesgo" if shap_val > 0 else "reduce_riesgo",

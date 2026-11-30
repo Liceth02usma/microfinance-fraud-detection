@@ -194,7 +194,7 @@
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ------------------------------------------------------------------ */
-  /* Aliases coop-* (compatibilidad con clases del simulador/stitch)    */
+  /* Aliases coop-* (compatibilidad con clases del analizador/stitch)    */
   /* ------------------------------------------------------------------ */
   --color-coop-forest: var(--color-primary); /* #003F2B */
   --color-coop-deep: var(--color-brand-dark); /* #0F2C23 */

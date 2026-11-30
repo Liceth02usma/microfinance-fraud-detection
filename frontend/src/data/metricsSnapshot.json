@@ -1,0 +1,719 @@
+{
+  "generated_at": "2026-11-30T20:31:49+00:00",
+  "source": "backend/scripts/export_metrics.py sobre data/test.csv (datos sintéticos)",
+  "model_version": "1.0.0-gradient-boosting-calibrated",
+  "fusion": {
+    "version": "1.2.0",
+    "weights": {
+      "rules": 0.25,
+      "bayesian": 0.35,
+      "ml": 0.4
+    },
+    "verde_max": 20.0,
+    "amarillo_max": 40.0
+  },
+  "test_split": {
+    "n": 2250,
+    "n_fraud": 75,
+    "n_rural": 1127,
+    "n_urbana": 1123
+  },
+  "dataset": {
+    "n_total": 15000,
+    "fraud_rate": 0.0336,
+    "fraud_rate_rural": 0.0311,
+    "fraud_rate_urbana": 0.0361,
+    "share_rural": 0.501,
+    "weak_signal_prevalence_legit": [
+      {
+        "signal": "sin_historial",
+        "label": "Sin historial crediticio",
+        "rural": 0.5781,
+        "urbana": 0.2985
+      },
+      {
+        "signal": "vive_lejos",
+        "label": "Vive lejos",
+        "rural": 0.8043,
+        "urbana": 0.1498
+      },
+      {
+        "signal": "sin_local_fijo",
+        "label": "Sin local fijo",
+        "rural": 0.6682,
+        "urbana": 0.1888
+      },
+      {
+        "signal": "sin_fiador",
+        "label": "Sin fiador",
+        "rural": 0.5142,
+        "urbana": 0.4024
+      },
+      {
+        "signal": "cedula_otra_region",
+        "label": "Cédula de otra región",
+        "rural": 0.2748,
+        "urbana": 0.1986
+      },
+      {
+        "signal": "celular_prepago",
+        "label": "Celular prepago",
+        "rural": 0.8165,
+        "urbana": 0.3717
+      },
+      {
+        "signal": "sin_cuenta_bancaria",
+        "label": "Sin cuenta bancaria",
+        "rural": 0.7024,
+        "urbana": 0.2188
+      },
+      {
+        "signal": "factura_manual",
+        "label": "Factura manual",
+        "rural": 0.7699,
+        "urbana": 0.2563
+      },
+      {
+        "signal": "fotos_poco_convincentes",
+        "label": "Fotos poco convincentes",
+        "rural": 0.4627,
+        "urbana": 0.1838
+      },
+      {
+        "signal": "sin_referencias_comerciales",
+        "label": "Sin referencias comerciales",
+        "rural": 0.5571,
+        "urbana": 0.2462
+      },
+      {
+        "signal": "nombre_distinto_recibo",
+        "label": "Nombre distinto al del recibo",
+        "rural": 0.4737,
+        "urbana": 0.2
+      },
+      {
+        "signal": "negocio_pequeno_monto",
+        "label": "Negocio pequeño para el monto",
+        "rural": 0.3405,
+        "urbana": 0.2143
+      },
+      {
+        "signal": "direccion_sin_georreferenciar",
+        "label": "Dirección sin georreferenciar",
+        "rural": 0.8445,
+        "urbana": 0.1186
+      }
+    ]
+  },
+  "bayes": {
+    "prior_rural": 0.0314,
+    "prior_urbana": 0.0363,
+    "likelihood_ratios": [
+      {
+        "signal": "cedula_alterada",
+        "label": "Cédula alterada",
+        "kind": "fuerte",
+        "lr_rural": 61.7,
+        "lr_urbana": 61.7,
+        "p_fraude_rural": 0.2592,
+        "p_legit_rural": 0.0042,
+        "p_fraude_urbana": 0.2592,
+        "p_legit_urbana": 0.0042
+      },
+      {
+        "signal": "ingresos_inconsistentes",
+        "label": "Ingresos inconsistentes",
+        "kind": "fuerte",
+        "lr_rural": 50.8,
+        "lr_urbana": 50.8,
+        "p_fraude_rural": 0.2845,
+        "p_legit_rural": 0.0056,
+        "p_fraude_urbana": 0.2845,
+        "p_legit_urbana": 0.0056
+      },
+      {
+        "signal": "factura_falsa",
+        "label": "Factura falsa",
+        "kind": "fuerte",
+        "lr_rural": 45.8,
+        "lr_urbana": 45.8,
+        "p_fraude_rural": 0.2197,
+        "p_legit_rural": 0.0048,
+        "p_fraude_urbana": 0.2197,
+        "p_legit_urbana": 0.0048
+      },
+      {
+        "signal": "referencias_falsas",
+        "label": "Referencias falsas",
+        "kind": "fuerte",
+        "lr_rural": 40.5,
+        "lr_urbana": 40.5,
+        "p_fraude_rural": 0.2225,
+        "p_legit_rural": 0.0055,
+        "p_fraude_urbana": 0.2225,
+        "p_legit_urbana": 0.0055
+      },
+      {
+        "signal": "historial_adverso",
+        "label": "Historial adverso",
+        "kind": "fuerte",
+        "lr_rural": 45.3,
+        "lr_urbana": 45.3,
+        "p_fraude_rural": 0.231,
+        "p_legit_rural": 0.0051,
+        "p_fraude_urbana": 0.231,
+        "p_legit_urbana": 0.0051
+      },
+      {
+        "signal": "negocio_inconsistente",
+        "label": "Negocio inconsistente",
+        "kind": "fuerte",
+        "lr_rural": 31.4,
+        "lr_urbana": 31.4,
+        "p_fraude_rural": 0.1887,
+        "p_legit_rural": 0.006,
+        "p_fraude_urbana": 0.1887,
+        "p_legit_urbana": 0.006
+      },
+      {
+        "signal": "ingreso_atipico",
+        "label": "Ingreso atípico para la actividad",
+        "kind": "financiera",
+        "lr_rural": 242.3,
+        "lr_urbana": 242.3,
+        "p_fraude_rural": 0.2423,
+        "p_legit_rural": 0.001,
+        "p_fraude_urbana": 0.2423,
+        "p_legit_urbana": 0.001
+      },
+      {
+        "signal": "negocio_nuevo",
+        "label": "Negocio con menos de 6 meses",
+        "kind": "financiera",
+        "lr_rural": 13.3,
+        "lr_urbana": 13.3,
+        "p_fraude_rural": 0.4535,
+        "p_legit_rural": 0.034,
+        "p_fraude_urbana": 0.4535,
+        "p_legit_urbana": 0.034
+      },
+      {
+        "signal": "monto_alto_relativo",
+        "label": "Monto mayor a 18 meses de ingreso",
+        "kind": "financiera",
+        "lr_rural": 11.6,
+        "lr_urbana": 11.6,
+        "p_fraude_rural": 0.0592,
+        "p_legit_rural": 0.0051,
+        "p_fraude_urbana": 0.0592,
+        "p_legit_urbana": 0.0051
+      },
+      {
+        "signal": "sin_historial",
+        "label": "Sin historial crediticio",
+        "kind": "debil",
+        "lr_rural": 1.11,
+        "lr_urbana": 1.22,
+        "p_fraude_rural": 0.6446,
+        "p_legit_rural": 0.5803,
+        "p_fraude_urbana": 0.3665,
+        "p_legit_urbana": 0.2993
+      },
+      {
+        "signal": "vive_lejos",
+        "label": "Vive lejos",
+        "kind": "debil",
+        "lr_rural": 0.97,
+        "lr_urbana": 1.02,
+        "p_fraude_rural": 0.7831,
+        "p_legit_rural": 0.8033,
+        "p_fraude_urbana": 0.1466,
+        "p_legit_urbana": 0.1435
+      },
+      {
+        "signal": "sin_fiador",
+        "label": "Sin fiador",
+        "kind": "debil",
+        "lr_rural": 1.15,
+        "lr_urbana": 1.04,
+        "p_fraude_rural": 0.5964,
+        "p_legit_rural": 0.5166,
+        "p_fraude_urbana": 0.4136,
+        "p_legit_urbana": 0.3983
+      },
+      {
+        "signal": "cedula_otra_region",
+        "label": "Cédula de otra región",
+        "kind": "debil",
+        "lr_rural": 1.0,
+        "lr_urbana": 0.84,
+        "p_fraude_rural": 0.2711,
+        "p_legit_rural": 0.272,
+        "p_fraude_urbana": 0.1675,
+        "p_legit_urbana": 0.2005
+      },
+      {
+        "signal": "celular_prepago",
+        "label": "Celular prepago",
+        "kind": "debil",
+        "lr_rural": 0.96,
+        "lr_urbana": 0.94,
+        "p_fraude_rural": 0.7831,
+        "p_legit_rural": 0.8176,
+        "p_fraude_urbana": 0.3508,
+        "p_legit_urbana": 0.3741
+      },
+      {
+        "signal": "sin_cuenta_bancaria",
+        "label": "Sin cuenta bancaria",
+        "kind": "debil",
+        "lr_rural": 0.91,
+        "lr_urbana": 0.76,
+        "p_fraude_rural": 0.6446,
+        "p_legit_rural": 0.7056,
+        "p_fraude_urbana": 0.1623,
+        "p_legit_urbana": 0.2138
+      },
+      {
+        "signal": "factura_manual",
+        "label": "Factura manual",
+        "kind": "debil",
+        "lr_rural": 0.97,
+        "lr_urbana": 1.01,
+        "p_fraude_rural": 0.747,
+        "p_legit_rural": 0.7739,
+        "p_fraude_urbana": 0.2513,
+        "p_legit_urbana": 0.2476
+      },
+      {
+        "signal": "fotos_poco_convincentes",
+        "label": "Fotos poco convincentes",
+        "kind": "debil",
+        "lr_rural": 1.19,
+        "lr_urbana": 1.46,
+        "p_fraude_rural": 0.5482,
+        "p_legit_rural": 0.4622,
+        "p_fraude_urbana": 0.267,
+        "p_legit_urbana": 0.1833
+      },
+      {
+        "signal": "sin_referencias_comerciales",
+        "label": "Sin referencias comerciales",
+        "kind": "debil",
+        "lr_rural": 0.94,
+        "lr_urbana": 0.96,
+        "p_fraude_rural": 0.5241,
+        "p_legit_rural": 0.5558,
+        "p_fraude_urbana": 0.2356,
+        "p_legit_urbana": 0.2462
+      },
+      {
+        "signal": "nombre_distinto_recibo",
+        "label": "Nombre distinto al del recibo",
+        "kind": "debil",
+        "lr_rural": 1.08,
+        "lr_urbana": 1.02,
+        "p_fraude_rural": 0.5,
+        "p_legit_rural": 0.4642,
+        "p_fraude_urbana": 0.2042,
+        "p_legit_urbana": 0.2007
+      },
+      {
+        "signal": "direccion_sin_georreferenciar",
+        "label": "Dirección sin georreferenciar",
+        "kind": "debil",
+        "lr_rural": 0.95,
+        "lr_urbana": 1.32,
+        "p_fraude_rural": 0.8012,
+        "p_legit_rural": 0.8447,
+        "p_fraude_urbana": 0.1571,
+        "p_legit_urbana": 0.1194
+      },
+      {
+        "signal": "sin_local_fijo",
+        "label": "Sin local fijo",
+        "kind": "debil",
+        "lr_rural": 0.91,
+        "lr_urbana": 0.97,
+        "p_fraude_rural": 0.5052,
+        "p_legit_rural": 0.5526,
+        "p_fraude_urbana": 0.1942,
+        "p_legit_urbana": 0.1996
+      },
+      {
+        "signal": "negocio_pequeno_monto",
+        "label": "Negocio pequeño para el monto",
+        "kind": "debil",
+        "lr_rural": 1.21,
+        "lr_urbana": 1.37,
+        "p_fraude_rural": 0.4031,
+        "p_legit_rural": 0.3326,
+        "p_fraude_urbana": 0.2976,
+        "p_legit_urbana": 0.2176
+      }
+    ]
+  },
+  "rules": {
+    "version": "1.1.0",
+    "total": 28,
+    "by_category": {
+      "debil": 13,
+      "fuerte": 6,
+      "financiera": 4,
+      "salvaguarda": 3,
+      "bias": 2
+    },
+    "examples": [
+      {
+        "id": "R-WEAK-06",
+        "categoria": "debil",
+        "condicion": "SI celular_prepago == true",
+        "peso": 0.03,
+        "tope_rural": 0.03,
+        "justificacion": "Celular prepago: habitual en veredas sin red comercial pospago; no es indicio de fraude."
+      },
+      {
+        "id": "R-WEAK-07",
+        "categoria": "debil",
+        "condicion": "SI sin_cuenta_bancaria == true",
+        "peso": 0.03,
+        "tope_rural": 0.03,
+        "justificacion": "Sin cuenta bancaria: misión de inclusión financiera cooperativa de primer ingreso; esperado en el sector."
+      },
+      {
+        "id": "R-STRONG-01",
+        "categoria": "fuerte",
+        "condicion": "SI cedula_alterada == true",
+        "peso": 0.4,
+        "tope_rural": null,
+        "justificacion": "Cédula alterada: adulteración documental o reporte de suplantación en Registraduría; indicio fuerte de fraude."
+      },
+      {
+        "id": "R-STRONG-02",
+        "categoria": "fuerte",
+        "condicion": "SI ingresos_inconsistentes == true",
+        "peso": 0.4,
+        "tope_rural": null,
+        "justificacion": "Ingresos inconsistentes: divergencia matemática insostenible entre ventas reportadas y capacidad real."
+      },
+      {
+        "id": "R-FIN-01",
+        "categoria": "financiera",
+        "condicion": "SI ingresos_declarados > umbral del tipo de negocio (financial.yaml)",
+        "peso": 0.25,
+        "tope_rural": null,
+        "justificacion": "Ingreso declarado atípico para la actividad: supera lo habitual para este tipo de negocio; pedir soportes de ventas o de cosecha."
+      },
+      {
+        "id": "R-FIN-02",
+        "categoria": "financiera",
+        "condicion": "SI antiguedad_negocio_meses < 6",
+        "peso": 0.15,
+        "tope_rural": null,
+        "justificacion": "Negocio con menos de 6 meses de operación: poca trayectoria para respaldar el crédito; verificar existencia y actividad real."
+      },
+      {
+        "id": "R-SAFE-01",
+        "categoria": "salvaguarda",
+        "condicion": "SI tipo_zona == rural Y indicios_fuertes == 0 Y inconsistencias_financieras == 0",
+        "peso": -0.15,
+        "tope_rural": null,
+        "justificacion": "Salvaguarda algorítmica: en casos rurales sin indicios fuertes el subpuntaje de reglas se topa para evitar exclusión del campesinado."
+      }
+    ]
+  },
+  "ablation": [
+    {
+      "name": "Lista de chequeo manual (simulada)",
+      "description": "Sospechoso con >= 3 señales débiles o algún indicio fuerte.",
+      "auc": null,
+      "precision": 0.0394,
+      "recall": 0.9733,
+      "f1": 0.0757,
+      "fpr": 0.8189,
+      "fpr_rural": 1.0,
+      "fpr_urbana": 0.6362,
+      "false_positives_rural": 1092,
+      "false_positives_urbana": 689,
+      "fpr_gap": 0.3638,
+      "alert_rate": 0.824
+    },
+    {
+      "name": "Solo reglas expertas",
+      "description": "Subpuntaje de reglas >= 0,5.",
+      "auc": 0.9688,
+      "precision": 0.5833,
+      "recall": 0.84,
+      "f1": 0.6885,
+      "fpr": 0.0207,
+      "fpr_rural": 0.0256,
+      "fpr_urbana": 0.0157,
+      "false_positives_rural": 28,
+      "false_positives_urbana": 17,
+      "fpr_gap": 0.0099,
+      "alert_rate": 0.048
+    },
+    {
+      "name": "Solo red bayesiana",
+      "description": "P(fraude | evidencia) >= 0,5.",
+      "auc": 0.9554,
+      "precision": 0.8571,
+      "recall": 0.64,
+      "f1": 0.7328,
+      "fpr": 0.0037,
+      "fpr_rural": 0.0046,
+      "fpr_urbana": 0.0028,
+      "false_positives_rural": 5,
+      "false_positives_urbana": 3,
+      "fpr_gap": 0.0018,
+      "alert_rate": 0.0249
+    },
+    {
+      "name": "Regresión logística (línea base ML)",
+      "description": "Probabilidad >= 0,5.",
+      "auc": 0.9805,
+      "precision": 0.4522,
+      "recall": 0.9467,
+      "f1": 0.6121,
+      "fpr": 0.0395,
+      "fpr_rural": 0.0449,
+      "fpr_urbana": 0.0342,
+      "false_positives_rural": 49,
+      "false_positives_urbana": 37,
+      "fpr_gap": 0.0107,
+      "alert_rate": 0.0698
+    },
+    {
+      "name": "Solo XGBoost calibrado",
+      "description": "Probabilidad >= 0,5.",
+      "auc": 0.9863,
+      "precision": 0.8182,
+      "recall": 0.72,
+      "f1": 0.766,
+      "fpr": 0.0055,
+      "fpr_rural": 0.0092,
+      "fpr_urbana": 0.0018,
+      "false_positives_rural": 10,
+      "false_positives_urbana": 2,
+      "fpr_gap": 0.0073,
+      "alert_rate": 0.0293
+    },
+    {
+      "name": "Sistema híbrido (reglas + bayes + ML)",
+      "description": "Semáforo rojo según umbrales y pisos de fusion.yaml.",
+      "auc": 0.9832,
+      "precision": 0.8571,
+      "recall": 0.72,
+      "f1": 0.7826,
+      "fpr": 0.0041,
+      "fpr_rural": 0.0046,
+      "fpr_urbana": 0.0037,
+      "false_positives_rural": 5,
+      "false_positives_urbana": 4,
+      "fpr_gap": 0.0009,
+      "alert_rate": 0.028
+    }
+  ],
+  "headline": {
+    "fp_reduction_vs_checklist": 0.9949,
+    "false_positives_checklist": 1781,
+    "false_positives_hybrid": 9
+  },
+  "review_rates_legit": {
+    "hybrid_rural": 0.0348,
+    "hybrid_urbana": 0.0342,
+    "checklist_rural": 1.0,
+    "checklist_urbana": 0.6362
+  },
+  "semaforo_distribution": {
+    "verde": {
+      "rural": 1056,
+      "urbana": 1049
+    },
+    "amarillo": {
+      "rural": 39,
+      "urbana": 43
+    },
+    "rojo": {
+      "rural": 32,
+      "urbana": 31
+    }
+  },
+  "capacity": {
+    "distribution": {
+      "adecuada": 1540,
+      "ajustada": 520,
+      "insuficiente": 190
+    },
+    "legit_to_review_by_capacity": 285
+  },
+  "audit": {
+    "global_metrics": {
+      "n_samples": 2250,
+      "fraud_rate": 0.03333333333333333,
+      "auc": 0.983209195402299,
+      "f1": 0.782608695652174,
+      "precision": 0.8571428571428571,
+      "recall": 0.72,
+      "accuracy": 0.9866666666666667,
+      "alert_rate": 0.028
+    },
+    "fpr_by_group": [
+      {
+        "attribute": "tipo_zona",
+        "group": "rural",
+        "n_samples": 1127,
+        "n_actual_negative": 1092,
+        "n_false_positives": 5,
+        "fpr": 0.004578754578754579,
+        "fpr_ci_low": 0.0019572794705044966,
+        "fpr_ci_high": 0.010673743115241472,
+        "selection_rate": 0.02839396628216504,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "tipo_zona",
+        "group": "urbana",
+        "n_samples": 1123,
+        "n_actual_negative": 1083,
+        "n_false_positives": 4,
+        "fpr": 0.003693444136657433,
+        "fpr_ci_low": 0.0014371940348834296,
+        "fpr_ci_high": 0.0094582299165001,
+        "selection_rate": 0.027604630454140695,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "genero",
+        "group": "femenino",
+        "n_samples": 1119,
+        "n_actual_negative": 1088,
+        "n_false_positives": 6,
+        "fpr": 0.0055147058823529415,
+        "fpr_ci_low": 0.0025297825159862368,
+        "fpr_ci_high": 0.011979281802500987,
+        "selection_rate": 0.025022341376228777,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "genero",
+        "group": "masculino",
+        "n_samples": 1090,
+        "n_actual_negative": 1046,
+        "n_false_positives": 2,
+        "fpr": 0.0019120458891013384,
+        "fpr_ci_low": 0.0005244976655143728,
+        "fpr_ci_high": 0.006944819610539462,
+        "selection_rate": 0.031192660550458717,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "genero",
+        "group": "otro",
+        "n_samples": 41,
+        "n_actual_negative": 41,
+        "n_false_positives": 1,
+        "fpr": 0.024390243902439025,
+        "fpr_ci_low": 0.00431842027071648,
+        "fpr_ci_high": 0.12595347011678087,
+        "selection_rate": 0.024390243902439025,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "pertenencia_etnica",
+        "group": "afrodescendiente",
+        "n_samples": 247,
+        "n_actual_negative": 241,
+        "n_false_positives": 1,
+        "fpr": 0.004149377593360996,
+        "fpr_ci_low": 0.0007328240816957699,
+        "fpr_ci_high": 0.02312586659831939,
+        "selection_rate": 0.020242914979757085,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "pertenencia_etnica",
+        "group": "campesino",
+        "n_samples": 582,
+        "n_actual_negative": 561,
+        "n_false_positives": 1,
+        "fpr": 0.0017825311942959,
+        "fpr_ci_low": 0.00031472176014703517,
+        "fpr_ci_high": 0.0100272927090422,
+        "selection_rate": 0.02577319587628866,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "pertenencia_etnica",
+        "group": "indigena",
+        "n_samples": 136,
+        "n_actual_negative": 129,
+        "n_false_positives": 1,
+        "fpr": 0.007751937984496124,
+        "fpr_ci_low": 0.0013696853368445096,
+        "fpr_ci_high": 0.04260449142706077,
+        "selection_rate": 0.051470588235294115,
+        "sample_size_warning": false
+      },
+      {
+        "attribute": "pertenencia_etnica",
+        "group": "ninguno",
+        "n_samples": 1285,
+        "n_actual_negative": 1244,
+        "n_false_positives": 6,
+        "fpr": 0.00482315112540193,
+        "fpr_ci_low": 0.0022122816276676765,
+        "fpr_ci_high": 0.01048291942990245,
+        "selection_rate": 0.02801556420233463,
+        "sample_size_warning": false
+      }
+    ],
+    "parity": [
+      {
+        "attribute": "tipo_zona",
+        "demographic_parity_difference": 0.0007893358280243457,
+        "equalized_odds_difference": 0.09642857142857142,
+        "selection_rates": {
+          "rural": 0.02839396628216504,
+          "urbana": 0.027604630454140695
+        },
+        "fpr_ratio_max_min": 1.2396978021978022,
+        "within_parity_band": true
+      },
+      {
+        "attribute": "genero",
+        "demographic_parity_difference": 0.006802416648019692,
+        "equalized_odds_difference": 0.7272727272727273,
+        "selection_rates": {
+          "femenino": 0.025022341376228777,
+          "masculino": 0.031192660550458717,
+          "otro": 0.024390243902439025
+        },
+        "fpr_ratio_max_min": 12.756097560975611,
+        "within_parity_band": false
+      },
+      {
+        "attribute": "pertenencia_etnica",
+        "demographic_parity_difference": 0.03122767325553703,
+        "equalized_odds_difference": 0.19047619047619047,
+        "selection_rates": {
+          "campesino": 0.02577319587628866,
+          "ninguno": 0.02801556420233463,
+          "indigena": 0.051470588235294115,
+          "afrodescendiente": 0.020242914979757085
+        },
+        "fpr_ratio_max_min": 4.348837209302326,
+        "within_parity_band": false
+      }
+    ],
+    "threshold_suggestion": {
+      "current_threshold": 40.0,
+      "suggested_threshold": 75.0,
+      "fpr_gap_at_current": 0.000885310442097146,
+      "fpr_gap_at_suggested": 0.0,
+      "recall_at_current": 0.7333333333333333,
+      "recall_at_suggested": 0.5866666666666667,
+      "rationale": "Se escanearon umbrales 30–90 (paso 5) minimizando la brecha |FPR_rural − FPR_urbana| sobre el split de prueba. El umbral sugerido (75) reduce la brecha de 0.0009 a 0.0000. NO se aplica automáticamente: registrar en la bitácora de cambios (fecha, persona, motivo) y recomputar esta auditoría."
+    }
+  }
+}

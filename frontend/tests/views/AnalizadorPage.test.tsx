@@ -3,15 +3,20 @@ import { describe, expect, it, vi } from "vitest";
 import { setScenario } from "../../src/mocks/scenarios";
 import { renderRoute } from "../helpers/renderRoute";
 
+/** Despliega un bloque plegable del formulario por su título. */
+function expand(title: RegExp): void {
+  fireEvent.click(screen.getByRole("button", { name: title }));
+}
+
 // MSW intercepta todos los fetch; los escenarios se controlan con setScenario.
 // afterEach de setup.ts ya llama resetScenario() y server.resetHandlers().
 
-describe("SimuladorPage (ruta /simulador)", () => {
+describe("AnalizadorPage (ruta /analizador)", () => {
   it("renderiza el encabezado, selector de zona, casos testigo y botones de acción", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     expect(
-      screen.getByText("Simulador de Inferencia Híbrida y Auditoría Ética"),
+      screen.getByRole("heading", { level: 1, name: "Analizador de fraude" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Urbano comercial" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Rural agropecuario" })).toBeInTheDocument();
@@ -22,29 +27,35 @@ describe("SimuladorPage (ruta /simulador)", () => {
   });
 
   it("fmt: el slider de monto muestra el valor formateado en COP al renderizar", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
     // DEFAULT_FORM.monto = 8_500_000
     expect(screen.getByText(/\$ 8\.500\.000 COP/)).toBeInTheDocument();
   });
 
   it("Evaluar: llama al backend y muestra resultado verde con motores y factores", async () => {
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     fireEvent.click(screen.getByRole("button", { name: /Evaluar solicitud/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Riesgo bajo con viabilidad técnica")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Riesgo bajo" })).toBeInTheDocument();
     });
-    expect(screen.getByText("Desglose de motores híbridos")).toBeInTheDocument();
+    expect(screen.getByText("Riesgo de fraude por motor")).toBeInTheDocument();
+    // Capacidad de pago: dimensión aparte del fraude
+    expect(screen.getByText("Capacidad de pago")).toBeInTheDocument();
+    expect(screen.getAllByText(/419\.443/).length).toBeGreaterThan(0);
     expect(screen.getByText("Factores explicativos del dictamen")).toBeInTheDocument();
     // Terminal muestra la traza
-    expect(screen.getByText(/\[VEREDICTO\]/)).toBeInTheDocument();
+    expect(screen.getByText(/\[RECOMENDACIÓN\]/)).toBeInTheDocument();
+    expect(screen.getByText(/\[CAPACIDAD\] ADECUADA/)).toBeInTheDocument();
   });
 
   it("Limpiar: desmarca todos los checkboxes y limpia el resultado", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
+    expand(/Señales débiles/i);
+    expand(/Perfil y crédito/i);
     // DEFAULT_FORM tiene sin_historial = true
     const sinHistorial = screen.getByRole("checkbox", { name: /Sin historial crediticio/i });
     expect(sinHistorial).toBeChecked();
@@ -58,7 +69,7 @@ describe("SimuladorPage (ruta /simulador)", () => {
   });
 
   it("handleZona: alterna entre economía urbana y rural", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     expect(screen.getByText(/Economía campesina/)).toBeInTheDocument();
 
@@ -70,7 +81,7 @@ describe("SimuladorPage (ruta /simulador)", () => {
   });
 
   it("handleField: cambiar el select de género actualiza el formulario", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     const select = screen.getByDisplayValue("Femenino (Mujer Rural)");
     fireEvent.change(select, { target: { value: "masculino" } });
@@ -78,7 +89,8 @@ describe("SimuladorPage (ruta /simulador)", () => {
   });
 
   it("handleWeak: marcar/desmarcar una señal débil cambia su estado", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
+    expand(/Señales débiles/i);
 
     const cb = screen.getByRole("checkbox", { name: /Sin historial crediticio/i });
     const initial = (cb as HTMLInputElement).checked;
@@ -89,7 +101,8 @@ describe("SimuladorPage (ruta /simulador)", () => {
   });
 
   it("handleStrong: activar un indicador fuerte lo marca y actualiza la salvaguarda", () => {
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
+    expand(/Indicios fuertes/i);
 
     const cb = screen.getByRole("checkbox", { name: /Cédula alterada/i });
     expect(cb).not.toBeChecked();
@@ -101,31 +114,29 @@ describe("SimuladorPage (ruta /simulador)", () => {
 
   it("handleCargarCaso 'urbano_fraude': carga preset y obtiene veredicto rojo", async () => {
     setScenario("urbano-fraudulento");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     fireEvent.click(screen.getByRole("button", { name: /Urbano fraude/i }));
 
     await waitFor(() => {
-      expect(screen.getByText("Alerta severa de inconsistencia objetiva")).toBeInTheDocument();
+      expect(screen.getByText("Alerta alta de fraude")).toBeInTheDocument();
     });
   });
 
   it("handleCargarCaso 'ambiguo': carga preset y obtiene veredicto amarillo", async () => {
     setScenario("ambiguo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     fireEvent.click(screen.getByRole("button", { name: /Ambiguo HITL/i }));
 
     await waitFor(() => {
-      expect(
-        screen.getByText("Señal de alerta — inspección de campo requerida"),
-      ).toBeInTheDocument();
+      expect(screen.getByText("Requiere revisión del analista")).toBeInTheDocument();
     });
   });
 
   it("error 503: la evaluación fallida activa el estado de error visible", async () => {
     setScenario("503-servicio-cayido");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     fireEvent.click(screen.getByRole("button", { name: /Evaluar solicitud/i }));
 
@@ -143,16 +154,17 @@ describe("SimuladorPage (ruta /simulador)", () => {
     });
 
     setScenario("rural-legitimo");
-    renderRoute(["/simulador"]);
+    renderRoute(["/analizador"]);
 
     fireEvent.click(screen.getByRole("button", { name: /Evaluar solicitud/i }));
     await waitFor(() => {
-      expect(screen.getByText("Riesgo bajo con viabilidad técnica")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { name: "Riesgo bajo" })).toBeInTheDocument();
     });
 
+    fireEvent.click(screen.getByRole("tab", { name: /Traza/i }));
     fireEvent.click(screen.getByRole("button", { name: /Copiar/i }));
     expect(writeText).toHaveBeenCalledOnce();
     expect(writeText.mock.calls[0][0]).toContain("[BAYES]");
-    expect(writeText.mock.calls[0][0]).toContain("[VEREDICTO]");
+    expect(writeText.mock.calls[0][0]).toContain("[RECOMENDACIÓN]");
   });
 });

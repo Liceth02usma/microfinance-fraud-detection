@@ -5,11 +5,19 @@ Valida esquema válido/inválido, campos de respuesta, rangos y OpenAPI.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
-from app.schemas.evaluation import EvaluationRequest, EvaluationResponse
+from app.core.versions import active_model_version
+from app.schemas.evaluation import (
+    INGRESO_MAX,
+    INGRESO_MIN,
+    EvaluationRequest,
+    EvaluationResponse,
+)
 
 
 def _valid_request_payload() -> dict:
@@ -66,14 +74,17 @@ def test_evaluate_endpoint_returns_200_and_contract(client: TestClient) -> None:
     assert 0.0 <= parsed.bayesian_probability <= 1.0
     assert 0.0 <= parsed.ml_probability <= 1.0
     assert len(parsed.explanatory_factors) >= 3
-    assert parsed.model_version == "0.1.0-baseline"
+    # HU-26: se reporta la versión del modelo realmente ejecutado (models/),
+    # no la que declara el cliente en el request.
+    assert parsed.model_version == active_model_version()
+    assert parsed.model_version != "0.1.0-baseline"
     assert parsed.engine_status is not None
-    # HU-17: el contrato exige declarar el estado de cada motor. Hoy ninguno está
-    # conectado (la fusión real es HU-18), así que se reportan como `missing`
-    # en lugar de fingir disponibilidad.
-    assert parsed.engine_status.rules.value == "missing"
-    assert parsed.engine_status.bayesian.value == "missing"
-    assert parsed.engine_status.ml.value == "missing"
+    # HU-17/HU-18: los tres motores reales están conectados; si alguno falta
+    # se reporta `missing` (aquí el entorno de test tiene reglas, bayesiano
+    # y el XGBoost entrenado en models/).
+    assert parsed.engine_status.rules.value == "ok"
+    assert parsed.engine_status.bayesian.value == "ok"
+    assert parsed.engine_status.ml.value == "ok"
 
 
 def test_rural_legitimate_never_rojo(client: TestClient) -> None:
@@ -185,3 +196,45 @@ def test_docs_endpoint_available(client: TestClient) -> None:
     """Swagger UI disponible en /docs."""
     response = client.get("/docs")
     assert response.status_code == 200
+
+
+# ── Revisión QA PR #51: ingreso declarado acotado y finito ───────────────────
+
+
+@pytest.mark.parametrize("raw_value", ["Infinity", "-Infinity", "NaN", "1e400"])
+def test_non_finite_income_returns_422(client: TestClient, raw_value: str) -> None:
+    """`inf`, `nan` y `1e400` (que JSON convierte en infinito) se rechazan con 422.
+
+    Antes apagaban el ML en silencio y la fusión se hacía sin él.
+    """
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = 0  # marcador que se reemplaza por el literal crudo
+    body = json.dumps(payload).replace(
+        '"ingresos_declarados": 0', f'"ingresos_declarados": {raw_value}'
+    )
+    response = client.post(
+        "/api/v1/evaluate", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 422
+
+
+@pytest.mark.parametrize(
+    "ingreso",
+    [0.01, INGRESO_MIN - 1, INGRESO_MAX + 1, 1e15],
+    ids=["centavo", "bajo", "alto", "1e15"],
+)
+def test_out_of_range_income_returns_422(client: TestClient, ingreso: float) -> None:
+    """Ingresos fuera del rango de política (100 000 – 100 000 000 COP) → 422."""
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = ingreso
+    assert client.post("/api/v1/evaluate", json=payload).status_code == 422
+
+
+@pytest.mark.parametrize("ingreso", [INGRESO_MIN, INGRESO_MAX])
+def test_income_bounds_are_inclusive(client: TestClient, ingreso: float) -> None:
+    """Los extremos del rango sí se aceptan y el ML participa en la fusión."""
+    payload = _valid_request_payload()
+    payload["ingresos_declarados"] = ingreso
+    response = client.post("/api/v1/evaluate", json=payload)
+    assert response.status_code == 200
+    assert response.json()["engine_status"]["ml"] == "ok"

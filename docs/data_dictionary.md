@@ -97,3 +97,17 @@ $$\text{Estrato} = \text{es\_fraude\_real} \times \text{tipo\_zona}$$
 * **Entrenamiento (70%):** Utilizado para ajustar los modelos de machine learning supervisados.
 * **Validación (15%):** Utilizado para calibración de probabilidades (`CalibratedClassifierCV`) y selección de umbrales.
 * **Prueba (15%):** Conjunto ciego reservado estrictamente para la evaluación comparativa (HU-16), auditoría ética (HU-21, HU-23) y análisis de errores (HU-29).
+
+## Variables financieras derivadas (no se guardan en el CSV)
+
+Se calculan en `backend/app/engines/financial.py` a partir de las columnas anteriores, con los supuestos de `backend/app/core/financial.yaml`. Las usan el analizador y el entrenamiento.
+
+| Variable | Tipo | Cálculo | Uso |
+| --- | --- | --- | --- |
+| `cuota_estimada` | float (COP) | Amortización francesa: M·i / (1 − (1+i)^−n), con tasa mensual del producto | Capacidad de pago |
+| `carga_financiera` | float | cuota / ingreso declarado | Capacidad de pago (≤ 30 % adecuada, ≤ 45 % ajustada) |
+| `monto_meses_ingreso` | float | monto / ingreso declarado | ML (fraude) |
+| `ingreso_atipico` | 0/1 | ingreso > umbral del tipo de negocio | Reglas, red bayesiana y ML |
+| `negocio_nuevo` | 0/1 | antigüedad < 6 meses | Reglas, red bayesiana y ML |
+| `monto_alto_relativo` | 0/1 | monto > 18 meses de ingreso | Reglas, red bayesiana y ML |
+| `monto_fuera_rango` | 0/1 | monto fuera del rango del producto | Reglas y ML |

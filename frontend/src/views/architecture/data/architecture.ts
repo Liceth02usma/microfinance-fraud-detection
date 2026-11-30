@@ -1,11 +1,17 @@
+import { metrics, num, pct } from "../../../data/metrics";
 import type { ZoneKey } from "../zoneStyles";
+
+const W = metrics.fusion.weights;
+const VERDE = metrics.fusion.verde_max;
+const ROJO = metrics.fusion.amarillo_max;
 
 /**
  * Datos estáticos del Mapa Interactivo de Arquitectura (contrato 01).
  *
- * Fuente: pantalla «CrediConfianza - Mapa Interactivo de Arquitectura
- * (Tema Claro)» de Stitch + `docs/contracts/frontend/01-mapa-interactivo.md`.
- * No consume la API: todo vive junto al código y se versiona con él.
+ * Fuente: `docs/contracts/frontend/01-mapa-interactivo.md` y el código del
+ * backend. No consume la API: los textos viven junto al código, pero los
+ * pesos, umbrales y probabilidades salen de `metricsSnapshot.json` para no
+ * desalinearse de lo que ejecuta el sistema.
  *
  * Los IDs de nodo (`nodo-*`) se conservan tal cual el contrato para trazabilidad.
  */
@@ -118,33 +124,33 @@ export const architectureNodes: ArchitectureNode[] = [
   {
     id: "nodo-originacion",
     zone: "A",
-    title: "Interfaz de Originación",
+    title: "Analizador de fraude",
     cardDescription:
-      "Formulario urbano/rural que captura los 19 campos del EvaluationRequest; lanza POST /api/v1/evaluate (< 3 s).",
+      "Formulario urbano y rural: datos del solicitante, monto, plazo, ingreso, antigüedad y señales de la verificación. Llama a POST /api/v1/evaluate.",
     description:
-      "Formulario web urbano y rural que captura de manera unificada los 19 campos estandarizados del EvaluationRequest. Lanza la solicitud POST /api/v1/evaluate y garantiza una latencia de respuesta inferior a 3 segundos (HU-17) con soporte para conectividad intermitente de campo.",
+      "Pantalla donde el analista ingresa la solicitud: perfil, producto, monto, plazo, ingreso declarado, antigüedad del negocio y lo que encontró la verificación (13 señales débiles y 6 indicios fuertes). Envía todo a POST /api/v1/evaluate y muestra la recomendación, la capacidad de pago y la explicación.",
     features: [
-      "Captura integral de los 19 campos del contrato API (documentales, territoriales y financieros).",
-      "Soporte adaptativo para ingreso de formularios urbanos y en veredas sin georreferenciación formal.",
-      "Garantía de tiempo de respuesta de servicio menor a 3.0 segundos (criterio de aceptación HU-17).",
-      "Validación previa de consistencia sintáctica y formato de documento antes del envío al backend.",
+      "Casos de referencia: rural legítimo, urbano con fraude y caso ambiguo.",
+      "Muestra por separado el riesgo de fraude y la capacidad de pago.",
+      "Registra la decisión del analista con su motivo y la descarga en PDF.",
+      "Errores de validación del backend traducidos a mensajes claros.",
     ],
-    fragmentLabel: "Contrato API · EvaluationRequest (JSON Schema)",
+    fragmentLabel: "Solicitud de ejemplo · POST /api/v1/evaluate",
     fragment: `{
-  "id_solicitud": "REQ-2026-VALLE-0491",
   "tipo_zona": "rural",
-  "monto_solicitado": 4500000.0,
-  "plazo_meses": 12,
-  "ingreso_declarado": 1650000.0,
-  "ingreso_estimado_visita": 1600000.0,
+  "producto_credito": "agropecuario",
+  "tipo_negocio": "parcela_finca",
+  "monto_solicitado": 8500000,
+  "plazo_meses": 24,
+  "ingresos_declarados": 2800000,
+  "antiguedad_negocio_meses": 96,
   "es_estacional": true,
-  "sin_historial": true,
-  "sin_local_fijo": true,
-  "telefono_prepago": true,
-  "coincidencia_ani": true
+  "celular_prepago": true,
+  "sin_cuenta_bancaria": true,
+  "factura_falsa": false
 }`,
     icon: "request_quote",
-    badge: "HU-17",
+    badge: "Analista",
     footerLeft: "Inspeccionar",
     footerRight: "REST API",
     reference: "Contrato 01",
@@ -154,42 +160,28 @@ export const architectureNodes: ArchitectureNode[] = [
     zone: "A",
     title: "Subsistema de Explicabilidad",
     cardDescription:
-      "Muestra explanatory_factors (≥ 3), desglose de atribución SHAP, pesos bayesianos y reglas activadas.",
+      "Al menos 3 factores por alerta en lenguaje claro: reglas activadas, razones de verosimilitud bayesianas y contribuciones SHAP.",
     description:
-      "Módulo de interpretabilidad y transparencia centrado en el ser humano. Expone un mínimo de tres factores explicativos (HU-20) por cada solicitud evaluada, desglosando los valores SHAP del modelo ML, las razones de verosimilitud de la red bayesiana y la lista trazable de reglas activadas.",
+      "Traduce el razonamiento de los tres motores a frases que el analista entiende. Cada evaluación trae al menos tres factores ordenados por peso, con el contexto rural cuando aplica, y el detalle de cada motor en la pestaña de razonamiento.",
     features: [
-      "Exposición obligatoria de al menos 3 factores explicativos comprensibles (criterio HU-20).",
-      "Visualización divergente de valores SHAP (factores mitigantes vs. factores de alerta).",
-      "Trazabilidad explícita de reglas disparadas con referencia a su justificación y código fuente.",
-      "Generación de la ficha de explicabilidad para entrega formal al asociado bajo la Ley de Hábeas Data.",
+      "Mínimo 3 factores explicativos por evaluación, ordenados por peso.",
+      "Reglas activadas con su justificación y fuente.",
+      "Razón de verosimilitud de cada evidencia en la red bayesiana.",
+      "Contribución SHAP de cada variable en el modelo ML, con su valor real.",
     ],
-    fragmentLabel: "Respuesta XAI · explanatory_factors (JSON)",
-    fragment: `{
-  "explanatory_factors": [
-    {
-      "factor": "Coherencia estacional de cosecha verificada",
-      "impacto": -0.18,
-      "motor": "reglas_mitigadoras",
-      "descripcion": "Ingreso coherente con ciclo caficultor de la vereda."
-    },
-    {
-      "factor": "Baja verificabilidad territorial amortiguada",
-      "impacto": 0.05,
-      "motor": "red_bayesiana",
-      "descripcion": "LR neutralizado por condición de ruralidad dispersa."
-    },
-    {
-      "factor": "Estabilidad productiva del asociado",
-      "impacto": -0.12,
-      "motor": "xgboost_shap",
-      "descripcion": "Antigüedad en la parcela supera 36 meses."
-    }
-  ]
-}`,
+    fragmentLabel: "Respuesta · explanatory_factors",
+    fragment: `"explanatory_factors": [
+  "R-FIN-01 · Ingreso atípico para la actividad: supera
+   lo habitual para este tipo de negocio.",
+  "Red bayesiana: P(fraude) = 87,4 %; la evidencia más
+   fuerte es «negocio con menos de 6 meses» (LR 13).",
+  "Modelo ML (SHAP): Ingreso declarado $ 14.000.000
+   aumenta el riesgo estimado."
+]`,
     icon: "search_insights",
-    badge: "HU-20",
+    badge: "≥ 3 factores",
     footerLeft: "Inspeccionar",
-    footerRight: "XAI Visual",
+    footerRight: "XAI",
     reference: "Contrato 01",
   },
 
@@ -200,32 +192,29 @@ export const architectureNodes: ArchitectureNode[] = [
     id: "nodo-hibrido",
     zone: "B",
     title: "Motor Híbrido (Fusión)",
-    cardDescription:
-      "Combina sub-puntajes de los tres motores en un puntaje unificado y clasificación de riesgo mediante ponderación calibrada (w_reglas = 0.35, w_bayes = 0.30, w_ml = 0.35).",
+    cardDescription: `Combina los tres motores en un puntaje de fraude de 0 a 100 (reglas ${W.rules}, bayes ${W.bayesian}, ML ${W.ml}) y luego considera la capacidad de pago.`,
     description:
-      "Núcleo central de decisión que combina los sub-puntajes de los tres motores de razonamiento en un puntaje unificado en escala 0–100 y asigna la clasificación por bandas de riesgo (verde, amarillo y rojo). Los coeficientes de ponderación son totalmente configurables y auditables.",
+      "Núcleo de decisión. Pondera el subpuntaje de reglas y las probabilidades de la red bayesiana y del modelo ML, clasifica el riesgo de fraude con umbrales y pisos, y después combina el resultado con la capacidad de pago. Si un motor falla, reparte su peso entre los demás e informa cuál faltó.",
     features: [
-      "Ponderación lineal normalizada: w_reglas (0.35) + w_bayes (0.30) + w_ml (0.35) = 1.0.",
-      "Clasificación por umbrales regulados: verde (<30), amarillo (30–60) y rojo (≥60).",
-      "Soporte para recalibración dinámica de pesos sin reinicio de contenedores.",
-      "Consolidación de la bitácora criptográfica inmutable para auditoría de la Supersolidaria.",
+      `Promedio ponderado: reglas ${W.rules} + bayes ${W.bayesian} + ML ${W.ml} = 1.`,
+      `Semáforo de fraude: verde < ${VERDE}, amarillo ${VERDE}–${ROJO - 1}, rojo ≥ ${ROJO}.`,
+      "Pisos: 1 indicio fuerte → al menos amarillo; 2 o más → rojo.",
+      "Sin capacidad de pago, un verde pasa a amarillo (nunca a rojo).",
     ],
-    fragmentLabel: "Fórmula de Fusión Ponderada & Clasificación",
-    fragment: `score_final = w_reglas · score_reglas
-            + w_bayes  · P(Fraude|evidencia) · 100
-            + w_ml     · P_ml · 100
+    fragmentLabel: "Fórmula de fusión y clasificación (fusion.yaml)",
+    fragment: `S = 100 · (${W.rules}·R + ${W.bayesian}·P_bayes + ${W.ml}·P_ml)
 
-Pesos por defecto (configurables):
-  w_reglas = 0.35 · w_bayes = 0.30 · w_ml = 0.35
+Semáforo de fraude:
+  S < ${VERDE}          → verde
+  ${VERDE} ≤ S < ${ROJO}     → amarillo (revisión)
+  S ≥ ${ROJO}          → rojo (alerta alta)
 
-Clasificación:
-  score < 30      → verde     (aprobar)
-  30 ≤ score < 60 → amarillo  (revisión manual)
-  score ≥ 60      → rojo      (rechazar / alerta)`,
+Recomendación final:
+  capacidad insuficiente y fraude verde → amarillo`,
     icon: "merge_type",
     badge: "ORQUESTADOR",
     footerLeft: "Ver fórmula de fusión y pesos",
-    footerRight: "Modelo v1.2",
+    footerRight: `fusion.yaml v${metrics.fusion.version}`,
     engineStatus: "ok",
     featured: true,
     reference: "Contrato 01",
@@ -234,90 +223,92 @@ Clasificación:
     id: "nodo-reglas",
     zone: "B",
     title: "Motor de Reglas",
-    cardDescription:
-      "20–30 reglas YAML con categoría fuerte/débil. Señales débiles tienen condición de contexto rural (HU-11).",
+    cardDescription: `${metrics.rules.total} reglas en YAML: señales débiles con tope rural, indicios fuertes, inconsistencias financieras y salvaguardas.`,
     description:
-      "Motor determinista que ejecuta entre 20 y 30 reglas formalizadas en YAML/JSON con identificador, condición lógica, peso, justificación y categorización estricta (fuerte o débil). Incorpora salvaguardas explícitas para neutralizar el sesgo rural en señales débiles (HU-11) y admite recarga en caliente.",
+      "Sistema experto basado en reglas «SI condición ENTONCES suma peso». Cada regla tiene identificador, condición, peso, justificación y fuente. Las señales débiles pesan poco y, en zona rural sin indicios fuertes, su suma se topa en 0,10. Las reglas se recargan del archivo sin reiniciar la API.",
     features: [
-      "Clasificación binaria de reglas: señales fuertes de fraude vs. señales débiles de informalidad.",
-      "Condición estricta de contexto rural en señales débiles para evitar penalizar la exclusión bancaria (HU-11).",
-      "Mecanismo de Hot-Reload para actualizar reglas en /knowledge sin detener la API.",
-      "Techo acumulativo de 0.10 para la suma combinada de todas las señales débiles.",
+      "Señales débiles (+0,03), indicios fuertes (+0,40) e inconsistencias financieras (+0,10 a +0,25).",
+      "Tope rural: las señales débiles aportan como máximo 0,10 sin indicios fuertes.",
+      "Salvaguardas de equidad que descuentan riesgo en casos rurales y estacionales.",
+      "Recarga en caliente (Hot-Reload) del YAML validado contra esquema.",
     ],
-    fragmentLabel: "Ejemplo de Regla YAML con Salvaguarda Rural",
-    fragment: `- id: "R-WEAK-SIN-HISTORIAL"
-  condicion: "sin_historial == true AND tipo_zona != 'rural'"
-  peso: 0.15
-  justificacion: "Sin historial crediticio fuera de zona rural; en zona rural es frecuente por exclusión histórica del sistema financiero formal."
-  categoria: "debil"
-  fuente: "analistas_crediconfianza_2024"`,
+    fragmentLabel: "Regla de ejemplo · knowledge/reglas.yaml",
+    fragment: `- id: R-WEAK-06
+  categoria: debil
+  senal: celular_prepago
+  condicion: "SI celular_prepago == true"
+  peso: 0.03
+  tope_rural: 0.03
+  justificacion: "Celular prepago: habitual en veredas
+    sin cobertura pospago; no implica fraude."`,
     icon: "checklist",
-    footerLeft: "HU-10 / HU-11",
+    footerLeft: "Inspeccionar",
     footerRight: "YAML / Hot-reload",
     engineStatus: "ok",
-    reference: "HU-11",
+    reference: "Contrato 01",
   },
   {
     id: "nodo-bayesiano",
     zone: "B",
     title: "Red Bayesiana (pgmpy)",
     cardDescription:
-      "Modela P(Fraude | evidencia) con inferencia < 1 s. Nodos: zona, historial, negocio, señales débiles agregadas.",
+      "Calcula P(fraude | evidencia) partiendo de la tasa base y ajustándola con el peso (LR) de cada señal observada.",
     description:
-      "Modelo probabilístico fundamentado en un Grafo Acíclico Dirigido (DAG) implementado con la biblioteca pgmpy. Estima la probabilidad condicional P(Fraude | evidencia) en un tiempo menor a 1 segundo, conectando nodos de zona, historial, tipo de negocio, señales agregadas y fraude latente (HU-20).",
+      "Grafo de 26 variables: la zona, el tipo de negocio y la estacionalidad; el fraude (que no se observa) y sus 22 evidencias (indicios fuertes, inconsistencias financieras y señales débiles). Parte de la tasa de fraude de la zona y la ajusta con cada evidencia; las señales habituales del campo pesan casi 1 y no cambian el resultado.",
     features: [
-      "Inferencia exacta rápida con VariableElimination (< 1.0 s de latencia).",
-      "Propagación formal de incertidumbre en presencia de datos incompletos o ruidosos.",
-      "Modulación de razones de verosimilitud (LR) en función del contexto de verificabilidad.",
-      "Parámetros e hiperparámetros documentados exhaustivamente en el código fuente (HU-20).",
+      `Tasa base: ${pct(metrics.bayes.prior_rural, 2)} rural y ${pct(metrics.bayes.prior_urbana, 2)} urbana (casi iguales).`,
+      "Probabilidades estimadas de los datos con suavizado de Laplace.",
+      "Inferencia exacta con eliminación de variables, en menos de 1 segundo.",
+      "Cada probabilidad es auditable en knowledge/red_bayesiana_cpds.json.",
     ],
-    fragmentLabel: "Ecuación de Inferencia Bayesiana Causal",
-    fragment: `P(Fraude | sin_cuenta, vive_lejos, plaza) =
-  P(Fraude) · P(sin_cuenta|Fraude) · P(vive_lejos|Fraude) · P(plaza|Fraude)
-  ──────────────────────────────────────────────────────────────────────────
-                           P(evidencia)
+    fragmentLabel: "Formulación bayesiana",
+    fragment: `odds previos = P(F) / (1 − P(F))
 
-Implementación: pgmpy · VariableElimination
-Prior de Fraude: 0.08 (calibrado con expertos de CrediConfianza)`,
+LR(señal) = P(señal | F, zona) / P(señal | ¬F, zona)
+
+odds final = odds previos × LR₁ × … × LRₙ
+P(F | evidencia) = odds final / (1 + odds final)
+
+Ejemplos (rural): factura falsa LR ≈ ${num(
+      metrics.bayes.likelihood_ratios.find((r) => r.signal === "factura_falsa")?.lr_rural ?? 0,
+      0,
+    )} · celular prepago LR ≈ ${num(
+      metrics.bayes.likelihood_ratios.find((r) => r.signal === "celular_prepago")?.lr_rural ?? 0,
+      2,
+    )}`,
     icon: "share",
-    footerLeft: "HU-20 Probabilístico",
+    footerLeft: "Probabilístico",
     footerRight: "pgmpy",
     engineStatus: "ok",
-    reference: "HU-20",
+    reference: "Contrato 01",
   },
   {
     id: "nodo-ml",
     zone: "B",
     title: "Modelo ML (XGBoost + SHAP)",
     cardDescription:
-      "Clasificador supervisado estratificado (2–5% fraude). SHAP TreeExplainer para explicabilidad por instancia.",
+      "150 árboles de gradient boosting con probabilidades calibradas. SHAP explica cada predicción.",
     description:
-      "Clasificador supervisado basado en Gradient Boosted Decision Trees (XGBoost) entrenado con un dataset sintético estratificado (2–5% prevalencia de fraude). Excluye variables protegidas directas y utiliza SHAP TreeExplainer para calcular la contribución marginal de cada variable por instancia.",
+      "Clasificador XGBoost entrenado con el dataset sintético (≈ 3,4 % de fraude). Cada árbol corrige los errores de los anteriores; la suma de sus hojas se convierte en probabilidad y se calibra para que sea confiable. No usa zona, género ni pertenencia étnica, ni la cuota o la carga financiera.",
     features: [
-      "Ensamble de árboles con calibración isotónica de probabilidades predictivas.",
-      "Exclusión estricta de zona, género y pertenencia étnica como variables predictoras.",
-      "Interpretabilidad aditiva local mediante SHAP (Shapley Additive Explanations).",
-      "Monitoreo continuo contra deriva de datos (Data Drift) en épocas de cosecha cafetera.",
+      "150 árboles, profundidad 4, tasa de aprendizaje 0,05; más peso a los fraudes (scale_pos_weight 10).",
+      "Calibración sigmoide (Platt) con validación cruzada de 5 particiones.",
+      "Excluye variables protegidas: solo se usan para auditar la equidad.",
+      "SHAP TreeExplainer: contribución de cada variable a cada predicción.",
     ],
-    fragmentLabel: "Pipeline de Entrenamiento & Inferencia SHAP",
-    fragment: `import xgboost as xgb
-import shap
-
-# Clasificador con compensación por desbalance (scale_pos_weight)
-model = xgb.XGBClassifier(
-    n_estimators=150,
-    max_depth=4,
-    learning_rate=0.05,
-    scale_pos_weight=12.5,
-    random_state=42
+    fragmentLabel: "Pipeline de entrenamiento (ml_model.py)",
+    fragment: `XGBClassifier(
+    n_estimators=150, max_depth=4,
+    learning_rate=0.05, subsample=0.8,
+    colsample_bytree=0.8, scale_pos_weight=10,
 )
+CalibratedClassifierCV(method="sigmoid", cv=5)
 
-# Explicabilidad local por instancia
-explainer = shap.TreeExplainer(model)
-shap_values = explainer.shap_values(X_eval)`,
+explainer = shap.TreeExplainer(xgb)
+contribuciones = explainer.shap_values(fila)`,
     icon: "psychology",
     footerLeft: "SHAP Values",
-    footerRight: "v1.2.4",
+    footerRight: "XGBoost",
     engineStatus: "ok",
     reference: "Contrato 01",
   },
@@ -330,31 +321,32 @@ shap_values = explainer.shap_values(X_eval)`,
     zone: "C",
     title: "Base de Conocimientos",
     cardDescription:
-      "Reglas YAML validadas por esquema en /knowledge. 13 señales débiles + 6 indicadores fuertes de microcrédito.",
+      "Matriz de adquisición, ontología del dominio, reglas YAML validadas y tablas de la red bayesiana en /knowledge.",
     description:
-      "Repositorio declarativo centralizado que almacena todas las reglas de negocio en formato YAML estructurado, validadas contra esquema JSON en /knowledge. Contiene un catálogo formal de 13 señales débiles de informalidad y 6 indicadores fuertes de alteración documental (HU-02).",
+      "Todo el conocimiento del sistema separado del código que lo ejecuta: la matriz de adquisición (de dónde sale cada señal y su explicación rural), la ontología de conceptos, las reglas con su esquema y las probabilidades de la red bayesiana.",
     features: [
-      "Validación sintáctica y semántica estricta contra JSON Schema previo a la carga.",
-      "Estructura taxonómica: SeñalFuerte (R01–R07), SeñalDebil (R08–R16) y Mitigadores (M01–M04).",
-      "Independencia total del motor de inferencia (separación conocimiento-lógica de ejecución).",
-      "Historial de auditoría y versionado semántico en Git de cada modificación de umbrales.",
+      "Matriz de adquisición con fuente, técnica y nivel de confianza de cada señal.",
+      "Ontología en JSON: Solicitante, Negocio, Señal, Regla, Alerta y Decisión.",
+      "Reglas validadas contra un esquema JSON antes de cargarse.",
+      "Cada cambio queda versionado en Git y registrado en la bitácora.",
     ],
-    fragmentLabel: "Taxonomía Ontológica OWL (Fragmento Turtle)",
-    fragment: `@prefix ex: <http://crediconfianza.coop/sarc#> .
-@prefix owl: <http://www.w3.org/2002/07/owl#> .
-
-ex:SenalDeFraude a owl:Class .
-ex:SenalFuerte   rdfs:subClassOf ex:SenalDeFraude .
-ex:SenalDebil    rdfs:subClassOf ex:SenalDeFraude .
-ex:Mitigador     rdfs:subClassOf ex:SenalDeFraude .
-
-ex:R08_SinHistorial a ex:SenalDebil ;
-    ex:pesoMaximo 0.03 ;
-    ex:contextualizadoPor ex:ZonaRural .`,
+    fragmentLabel: "Ontología del dominio · knowledge/ontologia.json",
+    fragment: `"Solicitante": {
+  "atributos": ["edad_solicitante", "genero",
+                "pertenencia_etnica", "tipo_zona"],
+  "relaciones": [
+    { "relacion": "solicita", "destino": "SolicitudCredito" },
+    { "relacion": "reside_en", "destino": "Zona" }
+  ]
+},
+"Negocio": {
+  "atributos": ["tipo_negocio", "es_estacional",
+                "antiguedad_negocio_meses"]
+}`,
     icon: "menu_book",
-    badge: "HU-02",
+    badge: "/knowledge",
     footerLeft: "Inspeccionar",
-    footerRight: "YAML Schema",
+    footerRight: "YAML · JSON",
     reference: "Contrato 01",
   },
   {
@@ -362,52 +354,49 @@ ex:R08_SinHistorial a ex:SenalDebil ;
     zone: "C",
     title: "Módulo de Ética y Equidad",
     cardDescription:
-      "Calcula FPR por grupo (zona, género, etnia). Reporte de paridad demográfica y Equalized Odds con Fairlearn.",
+      "Falsos positivos por zona, género y etnia con intervalos de confianza; paridad demográfica y Equalized Odds con fairlearn.",
     description:
-      "Módulo guardián de gobernanza algorítmica que calcula la tasa de falsos positivos (FPR) por grupo sociodemográfico (zona urbana vs. rural, género y pertenencia étnica). Genera reportes de paridad demográfica y Equalized Odds mediante la biblioteca Fairlearn, sugiriendo umbrales equitativos (HU-04).",
+      "Audita si el sistema trata igual a los grupos protegidos. Calcula la tasa de falsos positivos por zona, género y pertenencia étnica con intervalos de confianza de Wilson, la paridad demográfica y Equalized Odds con fairlearn, y sugiere ajustes de umbral (que solo se aplican con registro en la bitácora).",
     features: [
-      "Cálculo y auditoría del ratio de paridad: FPR_rural / FPR_urbano dentro del rango [0.80, 1.25].",
-      "Monitoreo continuo de Disparate Impact Ratio (DIR) y Equalized Odds con Fairlearn.",
-      "Detección automática de variables correlacionadas que actúen como proxies encubiertos.",
-      "Generación de alertas éticas obligatorias para revisión en el Comité de Riesgo SARC.",
+      "Tasa de falsos positivos por grupo con intervalos de confianza de Wilson.",
+      "Regla del 80 %: razón de tasas de alerta rural/urbana entre 0,80 y 1,25.",
+      "Paridad demográfica y Equalized Odds con fairlearn.",
+      "Reporte de auditoría exportado en fairness/reporte_auditoria.md.",
     ],
-    fragmentLabel: "Clasificación de Variables Protegidas (HU-04 / HU-18)",
+    fragmentLabel: "Clasificación de Variables Protegidas",
     fragment: `Variable            | Clasificación      | Uso modelo | Uso auditoría
 ────────────────────|────────────────────|────────────|──────────────
-tipo_zona           | proxy potencial    | No         | Sí (FPR rural vs urbana)
+tipo_zona           | proxy potencial    | No (ML)    | Sí (FPR rural vs urbana)
 genero              | sensible           | No         | Sí (FPR por género)
 pertenencia_etnica  | sensible           | No         | Sí (FPR campesino/indígena)
 es_estacional       | proxy potencial    | Sí (neutro)| Sí (auditoría estacional)`,
     icon: "balance",
-    badge: "HU-04",
+    badge: "Equidad",
     footerLeft: "Inspeccionar",
     footerRight: "fairlearn",
-    reference: "HU-04",
+    reference: "Contrato 01",
   },
   {
     id: "nodo-dataset",
     zone: "C",
     title: "Dataset Sintético",
-    cardDescription:
-      "Registros anonimizados con semilla fija (2–5% fraude). Split estratificado por fraude × zona (urbana/rural).",
+    cardDescription: `${metrics.dataset.n_total.toLocaleString("es-CO")} solicitudes sintéticas con semilla fija (${pct(metrics.dataset.fraud_rate, 1)} de fraude). Split estratificado por fraude y zona.`,
     description:
-      "Conjunto de datos estructurado generado computacionalmente a partir de la parametrización de expertos, garantizando confidencialidad total bajo la Ley 1581 de 2012. Posee una semilla estocástica fija (seed=42), prevalencia controlada de fraude del 2 al 5% y split estratificado obligatorio por fraude × zona.",
+      "Datos generados por programa, sin ningún dato de asociados reales (Ley 1581 de 2012). La semilla fija (42) hace que se puedan reproducir. Los legítimos piden montos acordes a su ingreso; el fraude sigue patrones conocidos (ingreso inflado, negocio recién creado, monto cercano al máximo). Incluye una versión de control sin el sesgo rural inyectado.",
     features: [
-      "Generación sintética con distribución bimodal que refleja el ciclo de cosecha cafetera.",
-      "Inclusión del campo obligatorio tipo_zona (urbana / rural) para validación de equidad.",
-      "Garantía matemática de privacidad diferencial sin exposición de datos de asociados reales.",
-      "Reproducibilidad experimental estricta mediante semilla pseudoaleatoria fijada.",
+      "Tasa de fraude similar en zona rural y urbana (HU-07).",
+      "Señales débiles más frecuentes en rurales legítimos, a propósito, para medir el sesgo.",
+      "Partición 70/15/15 estratificada por fraude × zona.",
+      "Se reconstruye con backend/scripts/bootstrap.py.",
     ],
-    fragmentLabel: "Esquema de Generación Sintética (Python Dataclass)",
-    fragment: `@dataclass(frozen=True)
-class SolicitudSintetica:
-    id_solicitud: str
-    tipo_zona: Literal["urbana", "rural"]     # Variable sensible protegida
-    ingreso_mensual: float                    # Modulado por estacionalidad
-    tiene_local_fijo: bool                    # Señal débil de baja verif.
-    es_estacional: bool                       # Ciclo cafetero veredal
-    fraude: int                               # Target binario (2-5% prevalencia)
-    seed: int = 42`,
+    fragmentLabel: "Generación (backend/app/data/generator.py)",
+    fragment: `GeneratorConfig(n_records=15000, fraud_rate=0.035, seed=42)
+
+legítimo: monto = valor presente de una cuota
+          del 8–38 % del ingreso (12 % sobreendeudado)
+fraude:   ingreso inflado ×4–9 (55 %),
+          negocio de 1–5 meses (45 %),
+          monto cercano al máximo del producto (60 %)`,
     icon: "database",
     badge: "Sintético",
     footerLeft: "Inspeccionar",

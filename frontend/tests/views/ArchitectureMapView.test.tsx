@@ -45,7 +45,7 @@ describe("ArchitectureMapView (ruta /arquitectura)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar Motor de Reglas" }));
 
     // El fragmento YAML solo existe tras seleccionar el nodo.
-    expect(fragmentText()).toContain("R-WEAK-SIN-HISTORIAL");
+    expect(fragmentText()).toContain("R-WEAK-06");
     // «Hot-Reload» vive en la lista de características clave del inspector.
     expect(screen.getByText(/Hot-Reload/)).toBeInTheDocument();
     expect(screen.getByText("ID: nodo-reglas")).toBeInTheDocument();
@@ -72,8 +72,9 @@ describe("ArchitectureMapView (ruta /arquitectura)", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar Motor de Reglas" }));
 
-    expect(fragmentText()).toContain("tipo_zona != 'rural'");
-    expect(fragmentText()).toContain('categoria: "debil"');
+    expect(fragmentText()).toContain("tope_rural: 0.03");
+    expect(fragmentText()).toContain("categoria: debil");
+    expect(screen.getByText(/se topa en 0,10/)).toBeInTheDocument();
   });
 
   it("la zona ética expone la clasificación de variables protegidas", () => {
@@ -99,8 +100,9 @@ describe("ArchitectureMapView (ruta /arquitectura)", () => {
     expect(screen.getByText("ORQUESTADOR")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Seleccionar Motor Híbrido (Fusión)" }));
-    expect(fragmentText()).toContain("w_reglas = 0.35");
-    expect(fragmentText()).toContain("score ≥ 60");
+    // Pesos y umbrales reales de fusion.yaml (vía metricsSnapshot.json).
+    expect(fragmentText()).toContain("0.25·R + 0.35·P_bayes + 0.4·P_ml");
+    expect(fragmentText()).toContain("S ≥ 40");
     expect(screen.getByText("Motor: ok")).toBeInTheDocument();
   });
 
@@ -117,7 +119,7 @@ describe("ArchitectureMapView (ruta /arquitectura)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copiar" }));
 
     expect(writeText).toHaveBeenCalledTimes(1);
-    expect(writeText.mock.calls[0][0]).toContain("SolicitudSintetica");
+    expect(writeText.mock.calls[0][0]).toContain("GeneratorConfig");
     await waitFor(() => expect(screen.getByText("Copiado")).toBeInTheDocument());
   });
 
@@ -125,5 +127,62 @@ describe("ArchitectureMapView (ruta /arquitectura)", () => {
     renderRoute(["/arquitectura"]);
 
     expect(screen.queryByRole("navigation", { name: /Gobierno del Sistema/i })).toBeNull();
+  });
+});
+
+describe("Explicación de la red bayesiana (/arquitectura)", () => {
+  it("presenta las tres fórmulas, el grafo y la tabla de LR reales", () => {
+    renderRoute(["/arquitectura"]);
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Cómo razona la red bayesiana" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("odds = P(F) / (1 − P(F))")).toBeInTheDocument();
+    expect(screen.getByText("LR = P(s | F, zona) / P(s | ¬F, zona)")).toBeInTheDocument();
+    expect(screen.getByText("odds final = odds previos × LR₁ × … × LRₙ")).toBeInTheDocument();
+    expect(
+      screen.getByRole("figure", { name: /Estructura de la red bayesiana/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Cuánto pesa cada evidencia/i)).toBeInTheDocument();
+  });
+
+  it("la calculadora actualiza la probabilidad al marcar evidencia y cambiar de zona", () => {
+    renderRoute(["/arquitectura"]);
+    const result = (): string =>
+      screen.getByText("Probabilidad de fraude").nextElementSibling?.textContent ?? "";
+
+    const ruralWeak = result();
+    fireEvent.click(screen.getByRole("button", { name: "Factura falsa" }));
+    const withInvoice = result();
+    expect(withInvoice).not.toBe(ruralWeak);
+    expect(screen.getByRole("button", { name: "Factura falsa" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    fireEvent.click(screen.getByRole("radio", { name: "urbana" }));
+    expect(screen.getByRole("radio", { name: "urbana" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByText(/Odds previos \(urbana\)/)).toBeInTheDocument();
+
+    // Quitar todas las señales marcadas deja «ninguna marcada».
+    for (const name of [
+      "Factura falsa",
+      "Celular prepago",
+      "Sin cuenta bancaria",
+      "Sin historial crediticio",
+    ]) {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
+    expect(screen.getByText(/ninguna marcada/)).toBeInTheDocument();
+  });
+
+  it("el inspector de la red bayesiana enlaza a la explicación", () => {
+    renderRoute(["/arquitectura"]);
+    fireEvent.click(screen.getByRole("button", { name: "Seleccionar Red Bayesiana (pgmpy)" }));
+    expect(screen.getByRole("link", { name: /Ver la explicación paso a paso/i })).toHaveAttribute(
+      "href",
+      "#red-bayesiana",
+    );
+    expect(fragmentText()).toContain("P(F | evidencia)");
   });
 });
